@@ -14,7 +14,7 @@ export function show(id) { const kept = choose(id), to = new URL(location.href);
 // what this car saves has its id in front, so that two cars never share progress
 export const prefix = shown.saved ?? shown.id + '~';
 
-const NAMES = ['car', 'parts', 'procedures', 'jobs', 'menu', 'checks', 'safety', 'tools', 'fitted', 'circuits', 'areas', 'groups', 'sets', 'service'];
+const NAMES = ['car', 'parts', 'procedures', 'jobs', 'menu', 'checks', 'safety', 'tools', 'fitted', 'circuits', 'areas', 'groups', 'sets', 'service', 'inside'];
 const all = await Promise.all(NAMES.map(n => import(`../${shown.at}data/${n}.js`))).catch(e => { choose(null); document.getElementById('load').textContent = 'The guide didn’t load. Reload the page to try again.'; throw e; });
 const data = Object.fromEntries(NAMES.map((n, i) => [n, all[i]]));
 
@@ -25,5 +25,7 @@ const own = (await import('../mine.js').catch(() => null))?.default || {}, plan 
 export const service = { ...plan, odometer: own.odometer || null, items: Object.fromEntries(Object.entries(plan.items).map(([k, item]) => [k, { ...item, last: own.last?.[k], now: own.now?.[k] }])) };
 export const { colors } = data.circuits, { areas, first } = data.areas, { hood, together, isWiring } = data.groups, { bodyPanels } = data.sets;
 // paths of model files are written from the car's folder
-export const files = Object.fromEntries(Object.entries(data.areas.files).map(([k, f]) => [k, { ...f, model: shown.at + f.model }]));
+export const files = Object.fromEntries(Object.entries(data.areas.files).map(([k, f]) => [k, { ...f, model: shown.at + f.model, inside: data.inside.rigs[k] }]));
+// the view inside the engine and the transmission: { file: { name, of: parts that lead to it, from, open } }
+export const inside = data.inside.default;
 export const pathsFile = shown.at + 'model/paths.json';

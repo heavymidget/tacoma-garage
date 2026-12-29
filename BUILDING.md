@@ -5,10 +5,11 @@
 All commands run in `src/`, after `bash setup.sh` once in the folder above it.
 
 ```
-python3 export.py                         # the 3D files, about 45 s. "python3 export.py chassis" makes one of them
+python3 export.py                         # the 3D files, about 2 min. "python3 export.py chassis" makes one of them
 node data/gen.mjs                         # writes data and 3D files into ../app
 node test/check-data.mjs ../app/truck     # must end with "all right"
 node test/see.mjs                         # is the part of every step visible? about 15 s
+node test/inside.mjs                      # does the view inside turn as it should? about 20 s
 W=390 H=760 TOUCH=1 DPR=2 node test/look.mjs /tmp/p 'garage.home()' "garage.guide('oilChange',3)"
 ```
 
@@ -27,6 +28,7 @@ W=390 H=760 TOUCH=1 DPR=2 node test/look.mjs /tmp/p 'garage.home()' "garage.guid
 7. **Write the data**: parts, then procedures, then jobs, checks and the service plan.
 8. **Check every step in a picture** (see below), then click through the page at phone size.
 9. **Write down what is estimated**: shapes that are not from a scan, and steps that nobody has tried.
+10. **The view inside comes last, or not at all.** It needs a lot of numbers about one engine and one transmission, and no job depends on it. Until you have them, take it out (see [The view inside](#the-view-inside)), or the page shows the inside of a Tacoma.
 
 ## What differs from vehicle to vehicle
 
@@ -54,7 +56,7 @@ What worked:
 - Body panels, wheel faces and dashboards: `panel`, never `skin`. Castings, housings, covers: `skin`. Bolts, hoses, brackets: plain shapes.
 - Panels that meet share one surface function, or gaps and overlaps show.
 - Model what the steps touch in detail (plugs, clips, clamps, connectors), and everything else only as far as it helps to find the way.
-- Keep all 3D files together under about 16 MB as text, so that they load on a phone. The Tacoma has 406 objects in 10 MB.
+- Keep all 3D files together under about 16 MB as text, so that they load on a phone. The Tacoma has 406 objects in 10 MB. The view inside has 8 MB more, which load only when somebody opens it.
 - No logos, emblems or brand lettering.
 
 ## The data (`src/data/`)
@@ -71,6 +73,26 @@ What worked:
 - `rest.mjs`: the vehicle (`car`), camera areas, 3D files, safety notes, jobs, the menu, questions that find a fault (`checks`), choices such as factory or changed parts (`fitted`), and `service`, the plan of what is done how often.
 - `gen.mjs` turns these into the files the page reads.
 - `app/mine.js` is the owner's own record, read by the page directly. Names under `last` and `now` are those of `service.items`.
+
+## The view inside
+
+The button "Look inside" opens the engine and the automatic transmission. To leave it out, make `export const parts = {}, files = {}, areas = {}, views = {};` the whole of `src/data/inside.mjs`, set `INSIDE = {}` in `export.py`, delete `app/truck/model/engineIn.glb.txt` and `transIn.glb.txt`, and run `gen.mjs`. The button is gone then.
+
+How it works:
+
+- `engine_in.py` and `trans_in.py` make the shapes, in the engine's own space (`dims.py`). `P` holds what stays or turns as a whole, `KIT` shapes that are there several times, like pistons, valves and planet gears, and `RIG` how all of it moves. The housings are the outside ones of `engine.py` and `chassis.py`, made hollow.
+- `data/inside.mjs` holds names, texts and tabs. `twin` names the part outside that is the same thing, so that the search shows it once.
+- `app/js/inside.js` moves it. The kind `piston` fits row and V engines with four valves per cylinder and roller rockers: `cylinders` says where each one sits, where its crank pin stands and when it fires, `lean` how far a row leans outwards. The kind `planetary` fits automatics made of simple planetary sets: `sets` names the teeth and who turns with whom, `joins` what a clutch joins or a brake holds, `gears` what is closed in each gear. The speeds are worked out from that. A manual gearbox, a CVT or other valve gear needs code of its own there.
+- `RIG['cut']` lists what is cut open, by kind of metal. Each kind has its color in `FACES`. What is in `whole` is cut to the middle only and closes again when the housings are gone. A mesh that gets cut has to be closed, or the cut shows metal where there is none: `seal()` puts lids on openings.
+
+`node test/inside.mjs` compares the ratios with the published ones in `views`, runs through all gears and looks whether teeth and chain stay in mesh, opens every part and looks whether it can be seen, and checks that the vehicle is as before afterwards.
+
+What is estimated in the Tacoma's:
+
+| | From a source | Estimated |
+|---|---|---|
+| Engine, 2GR-FKS | Bore, stroke, spacing and offset of the cylinders, firing order, compression, journals of crankshaft and camshafts, number of balance weights, rod length, length, size and lift of the valves, pitch and way of the chains, the exhaust manifold cast into the heads. From Toyota's "New Features" book for this engine (regulations.gov, NHTSA-2018-0067-12577), its service manual, and owners' forums for the rod and the manifold | Angle and timing of the valves, height of the pistons, teeth of the chain gears, rotors of the oil pump, place of injectors, fuel rails and exhaust openings, which webs carry the weights, everything inside the castings |
+| Transmission, AC60F | Teeth of the three planetary sets, ratios, what closes in which gear, number of discs, sizes of drums and discs. From Gears Magazine (October 2020) and makers of rebuild parts | Teeth of the pump, blades of the converter, channels of the valve body, splines, everything inside the housings |
 
 ## Checking
 

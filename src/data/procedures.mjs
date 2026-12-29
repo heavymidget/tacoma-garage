@@ -173,7 +173,7 @@ proc('fillOil', 'Fill with new oil', ['usedOil', 'running'], [
 ], ['Engine oil 0W-20, 6.1 qt (6.2 with the towing package)']);
 
 // ================================================================ power steering
-const pumpIn = V([-1.9, 8.55, 2.85], [-.58, .8, -.16], 4.6);
+const pumpIn = V([-2.72, 8.28, 3.34], [.1, .75, .9], 5.2), pumpInlet = [-2.79, 8.35, 3.37]; // where the supply hose sits on the pump
 const res = V('psReservoir', [.42, .5, -1], 7.5, [0, .2, 0]), resTop = V('psCap', [.2, 1, -.8], 8), pumpV = V('psPressureUnion', [-.35, 1, .45], 6.5), rack = V([0, 4, 2.7], [.1, -.75, 1], 24), sw = V('steeringWheel', [-.28, .5, -1], 10.5), swFaint = { seeThrough: ['seat', 'headliner'] }, swTurn = { kind: 'swing', pivot: at('steeringWheel'), axis: [0, .42, -.9], deg: 130 };
 const engineFaint = ['camActuators', 'dipstick', 'dipstickTube', 'airBoxLid', 'airBoxClips', 'airFilter', 'airHoseClamps', 'stabilizerBar', 'frame', 'psReservoir', 'psCap', 'fanShroud', 'radiator', 'radiatorFan', 'fanClutch', 'radiatorHoseUpper', 'radiatorHoseUpperClamps', 'airBoxLower', 'coolantReservoir', 'coolantReservoirCap', 'coolantReservoirHose', 'psReservoirBracket', 'radiatorSupport', 'acCondenser', 'radiatorCover', 'radiatorCoverClips', 'waterOutlet', 'innerFender', 'washerTank', 'airHose', 'airDuct'];
 proc('psTopUp', 'Top up the fluid', ['psFluid'], [
@@ -198,9 +198,9 @@ proc('psClean', 'Make the leak show', ['running', 'runOutside', 'blocks'], [
   S('ignition', 'Switch the engine off. Keep clear of the belt and the fan until they stand still.', { tools: [], view: V('ignition', [.2, .2, -1], 8) }),
 ]);
 proc('psSupplyClamp', 'Reseat the supply hose', ['psFluid'], [
-  S('psSupplyClamps', 'Squeeze the clamp at the pump and slide it up the hose.', { tools: ['clampPliers'], view: pumpIn, label: [-1.92, 8.5, 2.92], seeThrough: engineFaint, stuck: ['Clamp the hose off or keep a rag under it. The reservoir runs out through it.'] }),
-  S('psSupplyHose', 'Pull the hose off the pump and look at its end.', { tools: ['rags'], view: pumpIn, label: [-1.92, 8.5, 2.92], seeThrough: engineFaint, stuck: ['Replace the hose if the end is hard, cracked or worn wide.', 'A few millimeters can be cut off if the hose is long enough.'] }),
-  S('psSupplyHose', 'Push the hose on fully and set a new clamp behind the bead of the pipe.', { tools: ['clampPliers'], view: pumpIn, label: [-1.92, 8.5, 2.92], seeThrough: engineFaint }),
+  S('psSupplyClamps', 'Squeeze the clamp at the pump and slide it up the hose.', { tools: ['clampPliers'], view: pumpIn, label: [-2.71, 8.38, 3.47], seeThrough: engineFaint, stuck: ['Clamp the hose off or keep a rag under it. The reservoir runs out through it.'] }),
+  S('psSupplyHose', 'Pull the hose off the pump and look at its end.', { tools: ['rags'], view: pumpIn, label: pumpInlet, seeThrough: engineFaint, stuck: ['Replace the hose if the end is hard, cracked or worn wide.', 'A few millimeters can be cut off if the hose is long enough.'] }),
+  S('psSupplyHose', 'Push the hose on fully and set a new clamp behind the bead of the pipe.', { tools: ['clampPliers'], view: pumpIn, label: pumpInlet, seeThrough: engineFaint }),
 ], ['Hose clamp for the supply hose']);
 proc('psUnion', 'Seal the pressure hose at the pump', ['psFluid'], [
   S('psPressureUnion', 'With the engine off, put a rag under the union bolt and unscrew it.', { tools: ['socket19?', 'ratchet', 'rags'], view: pumpV, seeThrough: engineFaint, motion: off(.8), removes: ['psPressureUnion'], stuck: ['Hold the pipe so that it doesn’t bend.'] }),

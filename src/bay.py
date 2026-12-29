@@ -2,6 +2,7 @@
 from geo import *
 from dims import *
 import sdf
+from engine import outlets
 
 P = Parts()
 RX, RB, RTP, RZF = 336, 505, 975, 578     # radiator: half width, bottom, top, middle of its core
@@ -51,7 +52,7 @@ def air():
     # corrugated hose, resonator, throttle
     a, b = c + A(134, 1018, 26), A(-300, 1040, 214); P.put('air_hose', bellows([a, (a + b) / 2 + A(0, 5, 2), b], 41, 41, 7, 32, 6, 'boot', 14, 14, 9)); P.put('air_hose_clamps', worm_clamp(a + A(6, 0, 0), (1, .1, 0), 45, 11, 'zinc', 60), worm_clamp(b - A(6, 0, 0), (1, .1, 0), 45, 11, 'zinc', 60)); P.put('air_duct', sdf.skin(sdf.U(14, sdf.path([b, A(-252, 1046, 212), A(-206, 1050, 190), A(-186, 1050, 150)], 41), sdf.box((-250, 1076, 214), (104, 60, 92), 20), sdf.box((-206, 1030, 230), (60, 60, 60), 18)), 4.4, 5000, 'black_plastic', 44)); P.put('air_flow_sensor', rbox(c + A(118, 1066, 26), (34, 12, 30), 3, 1, 'black_plastic'), rbox(c + A(118, 1078, 30), (18, 18, 30), 3, 1, 'connector'), *[bolt(c + A(118 + s * 13, 1072, 26 - s * 9), (0, 1, 0), 6, 3, False) for s in (1, -1)])
     P.put('throttle_body', sdf.skin(sdf.U(8, sdf.cyl((-184, 1050, 148), (-176, 1050, 84), 44, 4), sdf.box((-226, 1040, 112), (54, 78, 58), 9)), 4, 2400, 'cast_alu2'))
-    P.put('intake_manifold', *[eng(q) for q in (sdf.skin(sdf.U(18, sdf.box((0, 432, -300), (300, 74, 400), 26), *[sdf.path([(s * 60, 412, z), (s * 128, 400, z), (s * 96, 330, z)], 24) for s in (1, -1) for z in (-160, -300, -440)], sdf.box((-130, 440, -320), (110, 66, 110), 20)), 6, 9000, 'plastic2', 44), *[bolt((x, 470, z), (0, 1, 0), 10) for x in (-120, 120) for z in (-140, -460)])])
+    P.put('intake_manifold', *[eng(q) for q in (sdf.skin(sdf.U(18, sdf.box((0, 432, -300), (300, 74, 400), 26), *[sdf.path([(s * 60, 420, z), (s * 55, 350, z), (s * 47, 294, z)], 23) for s in (1, -1) for z in bank(s)], sdf.box((-130, 440, -320), (110, 66, 110), 20)), 6, 9000, 'plastic2', 44), *[bolt((x, 470, z), (0, 1, 0), 10) for x in (-120, 120) for z in (-140, -460)])])
 
 
 def cover():
@@ -83,7 +84,7 @@ def washer():
 
 def wiring():
     w = lambda pts, r=9, m='rubber': tube(spline(pts, 9), r, 10, m)
-    P.put('engine_harness', w([(560, 960, 110), (470, 1010, 60), (360, 1030, 30), E(230, 420, -250), E(212, 420, -480), E(120, 440, -590), E(-60, 440, -600), E(-212, 420, -480), E(-216, 416, -170)], 12), w([E(212, 420, -260), E(250, 330, -140), E(330, 250, -140)], 8), w([E(330, 250, -140), E(340, 160, -170), E(300, 90, -200), E(296, 60, -180)], 7), w([E(-216, 416, -170), E(-190, 400, -60), E(-120, 392, -40)], 7), w([(-430, 1070, 200), (-380, 1100, 120), E(-240, 430, -260)], 7), *[w([E(s * (212 + 0), 420, z), B_(s, 64, 424, z)], 5) for s in (1, -1) for z in (-190, -320, -450)])
+    P.put('engine_harness', w([(560, 960, 110), (470, 1010, 60), (360, 1030, 30), E(230, 420, -250), E(212, 420, -480), E(120, 440, -590), E(-60, 440, -600), E(-212, 420, -480), E(-216, 416, -170)], 12), w([E(212, 420, -260), E(250, 330, -140), E(330, 250, -140)], 8), w([E(330, 250, -140), E(340, 160, -170), E(300, 90, -200), E(296, 60, -180)], 7), w([E(-216, 416, -170), E(-190, 400, -60), E(-120, 392, -40)], 7), w([(-430, 1070, 200), (-380, 1100, 120), E(-240, 430, -260)], 7), *[w([E(s * (212 + 0), 420, z), B_(s, 50, 420, z)], 5) for s in (1, -1) for z in bank(s)])
     P.put('bay_harness', w([(640, 1030, -420), (668, 1040, -200), (668, 1036, 100), (654, 1010, 300), (650, 940, 560), (560, 820, 660), (300, 1000, 694), (0, 1004, 700), (-300, 1000, 694), (-560, 990, 660)], 10), w([(-640, 1030, -420), (-676, 1040, -200), (-690, 1040, 60), (-690, 1010, 330), (-640, 990, 460)], 9)); P.put('hood_cable', w([(0, 1034, 716), (180, 1036, 700), (420, 1030, 690), (640, 1090, 560), (690, 1112, 100), (680, 1110, -430)], 3.4))
 def B_(s, u, v, z): return RE @ (rot((0, 0, 1), -30 * s) @ A(s * u, v, 0) + A(0, 0, z)) + A(0, CY, PZ)
 
@@ -91,8 +92,9 @@ def B_(s, u, v, z): return RE @ (rot((0, 0, 1), -30 * s) @ A(s * u, v, 0) + A(0,
 def under():
     """what hangs on the engine's sides"""
     for s, n in ((1, ''), (-1, '_r')):
-        port = [B_(s, 118, 306, -330 + s * 12 + z) for z in (-140, 0, 140)]; mid = A(s * 262, 780, port[1][2] - 10); can = A(s * 268, 690, port[1][2] - 40); bot = A(s * 236, 560, -30); P.put('exhaust_manifold' + n, sdf.skin(sdf.U(16, *[sdf.path([p, p + A(s * 34, -14, 0), mid + A(0, 10, (p[2] - mid[2]) * .35)], 21) for p in port], sdf.path([mid, can], [36, 52]), sdf.path([can, can + A(0, -70, 10), bot + A(0, 20, 0), bot], [56, 54, 32, 27])), 5, 5500, 'exhaust', 46))
-        P.put('exhaust_shield' + n, *[m for k in (0, 1) for m in panel(Polygon([(-150, 716), (150, 716), (164, 780), (120, 850), (-120, 850), (-164, 780)]).buffer(-16).buffer(16), lambda q, k=k: np.column_stack([s * (322 + 10 * np.cos(q[:, 0] / 60) * 0 - ((q[:, 1] - 770) / 90) ** 2 * 12 - (q[:, 0] / 164) ** 2 * 16 - k * 1.5), q[:, 1], q[:, 0] + port[1][2]]), 30, 0, 0, 'heat_shield', turn=(-s if k == 0 else s))])
+        o = B_(s, *outlets(bank(s))[1][1]); F = RE @ rot((0, 0, 1), -30 * s); d = F @ A(s, 0, 0); zc = o[2]; bot = A(s * 236, 560, -30)          # one converter for each head, bolted straight to its opening
+        P.put('exhaust_manifold' + n, sdf.skin(sdf.U(9, sdf.box(o + d * 6, (11, 84, 84), 3, F), sdf.path([o + d * 14, o + d * 28, A(s * 283, 752, zc - 6), A(s * 264, 706, zc - 18)], [28, 28, 33, 52]), sdf.path([A(s * 264, 706, zc - 18), A(s * 262, 632, zc - 26), bot + A(0, 26, 0), bot], [53, 53, 31, 27])), 5, 5500, 'exhaust', 46), *[bolt(o + d * 11.5 + F @ A(0, y, z), d, 12) for y in (-33, 33) for z in (-33, 33)])
+        P.put('exhaust_shield' + n, *[m for k in (0, 1) for m in panel(Polygon([(-150, 716), (150, 716), (164, 780), (120, 850), (-120, 850), (-164, 780)]).buffer(-16).buffer(16), lambda q, k=k: np.column_stack([s * (322 + 10 * np.cos(q[:, 0] / 60) * 0 - ((q[:, 1] - 770) / 90) ** 2 * 12 - (q[:, 0] / 164) ** 2 * 16 - k * 1.5), q[:, 1], q[:, 0] + zc]), 30, 0, 0, 'heat_shield', turn=(-s if k == 0 else s))])
         a = E(s * 186, 30, -300); f = A(s * 372, 588, a[2]); P.put('engine_mount' + n, sdf.skin(sdf.U(14, sdf.path([a, a + A(s * 60, -24, 0), f + A(-s * 30, 52, 0)], [34, 26, 28]), sdf.box(a, (30, 90, 120), 8)), 5, 2400, 'cast_alu2'), cyl(f + A(-s * 30, 40, 0), f + A(-s * 30, -14, 0), 44, 6, 28, 'rubber'), rbox(f + A(-s * 20, -18, 0), (120, 10, 120), 3, 1, 'iron_dark'), bolt(f + A(-s * 30, 84, 0), (0, 1, 0), 17))
 
 

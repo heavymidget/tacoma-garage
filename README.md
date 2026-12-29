@@ -1,14 +1,16 @@
 # Tacoma garage
 
-A 3D repair guide for one truck, and a template for making one for yours. Turn the truck, open the hood, tap a part for its name, part number and torque, or follow a job step by step beside the 3D view. It works on a phone in the garage.
+A 3D repair guide for one truck, and a template for making one for yours. Turn the truck, open the hood, tap a part for its name, part number and torque, or follow a job step by step beside the 3D view. Or cut the engine and the transmission open and watch them turn. It works on a phone in the garage.
 
 ![The start page: the truck in 3D beside the list of what is due](docs/home.jpg)
 
 ![Three steps on a phone: draining the front differential, fitting the oil filter, locking the belt tensioner](docs/steps.jpg)
 
-The example is a 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-ft bed, V6, automatic, 4WD: 313 parts and 16 jobs with 285 steps.
+![Look inside: the engine cut open with the stroke of every cylinder, the transmission in 3rd gear, the timing chain](docs/inside.jpg)
 
-**Before you trust it:** the shapes come from published dimensions and photos, not from a scan, and the steps have not been tried on the truck. Values marked "Check on truck" are not confirmed. The torques, fluids and part numbers are for this one truck only.
+The example is a 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-ft bed, V6, automatic, 4WD: 313 parts and 16 jobs with 285 steps, and 90 more parts inside the engine and the transmission.
+
+**Before you trust it:** the shapes come from published dimensions and photos, not from a scan, and the steps have not been tried on the truck. Values marked "Check on truck" are not confirmed. Inside the engine and the transmission, many shapes are estimated; [BUILDING.md](BUILDING.md#the-view-inside) says which. The torques, fluids and part numbers are for this one truck only.
 
 ## Try it
 
@@ -38,8 +40,9 @@ You can do it by hand too. [BUILDING.md](BUILDING.md) has the order of work and 
 |---|---|
 | `app/js/`, `app/lib/`, `app/app.css`, `app/index.html`: the page | `src/dims.py`: size, axles, where the engine sits |
 | `src/geo.py`, `sdf.py`, `pv.py`, `export.py`, `geo_c/`: the tools that make shapes | `src/chassis.py`, `wheels.py`, `engine.py`, `bay.py`, `body.py`, `cabin.py`: the truck |
-| `src/shop.py`: jack, stands and pans | `src/data/`: name, parts, steps, jobs and service plan |
-| `src/test/`: the checks | `app/cover.png`, `docs/`: pictures |
+| `src/shop.py`: jack, stands and pans | `src/engine_in.py`, `trans_in.py`: the view inside. It can be left out |
+| `src/test/`: the checks | `src/data/`: name, parts, steps, jobs and service plan |
+| | `app/cover.png`, `docs/`: pictures |
 
 ## Change something
 

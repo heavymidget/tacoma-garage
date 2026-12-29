@@ -10,23 +10,46 @@ def B(s, u, v, z): return BANK(s) @ A(u, v, 0) + A(0, 0, z)     # across and alo
 ZF, ZR_ = -46, -600                                  # front of the timing cover, back of the block
 
 
+# castings as solids, from the outside. engine_in.py hollows them out for the view inside
+Z0 = -132                                            # back of the timing cover: block, heads and valve covers start behind it
+def ends(s): z = bank(s)[-1] - 70; return (Z0 - 4 + z) / 2, Z0 - 4 - z        # middle and length of a bank
+def solid_block():
+    b = sdf.U(14, sdf.box((0, 40, -364), (330, 230, 456), 20), *[sdf.box(B(s, 0, DECK - 71, ends(s)[0]), (186, 142, ends(s)[1]), 12, BANK(s)) for s in (1, -1)])
+    ribs = [sdf.box((s * 168, 24, z), (10, 150, 12), 3) for s in (1, -1) for z in range(-540, -150, 70)] + [sdf.box((s * 166, y, -364), (12, 9, 440), 3) for s in (1, -1) for y in (-40, 40, 96)]
+    rear = sdf.I(3, sdf.cyl((0, 0, ZR_), (0, 0, ZR_ + 20), 204, 3), sdf.box((0, 80, ZR_ + 10), (420, 306, 24), 2))          # flange for the transmission
+    return sdf.U(7, b, rear, *ribs, *[sdf.box((s * 182, 34, -300), (44, 84, 116), 8) for s in (1, -1)])
+def outlets(rows):
+    """the exhaust manifold is part of the head: the ports of a bank meet inside the casting and leave through one opening beside the middle cylinder. Their ways, and that opening: across the bank, along it, forward"""
+    m = rows[1]; return [[(78, 267, z), (99, 268, z + (m - z) * .42), (118, 266, z + (m - z) * .86)] for z in rows], [(108, 266, m), (152, 264, m)]
+def solid_head(s):
+    z, L = ends(s); ways, (o0, o1) = outlets(bank(s)); at = lambda p: B(s, s * p[0], p[1], p[2]); return sdf.U(8, sdf.box(B(s, 0, DECK + 63, z), (206, 125, L), 8, BANK(s)), sdf.box(B(s, 0, DECK + 7, z), (210, 13, L + 2), 4, BANK(s)), sdf.box(B(s, 0, DECK + 120, z), (214, 12, L + 2), 4, BANK(s)), *[sdf.path([at(p) for p in w], [25, 27, 29]) for w in ways], sdf.cyl(at(o0), at((139, 264.6, o1[2])), 32, 1), sdf.box(at((145, 264.3, o1[2])), (13, 86, 86), 4, BANK(s)))
+def solid_cover(s):
+    z, L = ends(s); return sdf.U(12, sdf.box(B(s, 0, 373, z), (210, 56, L - 4), 15, BANK(s)), *[sdf.box(B(s, u, 395, z), (78, 36, L - 14), 16, BANK(s)) for u in (-CAM[0], CAM[0])])
+EDGE = [B(s, u, v, 0) for s in (1, -1) for u, v in ((s * 120, 392), (s * 116, 300), (s * 112, 214))] + [A(s * 118, y, 0) for s in (1, -1) for y in (-48, 0, 54)]
+RAIL = -70                                           # top of the oil pan
+PAN_BOLTS = [(s * (152 if z < -140 else 117), z) for s in (1, -1) for z in range(-560, -70, 80)]
+def outline_timing(z0, z1, d=0):                     # the timing cover without its bosses, d mm smaller all round
+    return sdf.U(20, sdf.slab((0, -20), (0, 120), 118 - d, 150 - d, z0, z1, 7), *[q for s in (1, -1) for q in (sdf.slab((0, 60), B(s, 0, 310, 0)[:2], 140 - d, 100 - d, z0, z1, 7), sdf.slab(B(s, -CAM[0], CAM[1], 0)[:2], B(s, CAM[0], CAM[1], 0)[:2], 69 - d, 69 - d, z0, z1, 7), sdf.slab((0, 258), B(s, -s * CAM[0], CAM[1], 0)[:2], 44 - d, 69 - d, z0, z1, 7))])
+def recess(d=0): x, y, r = PUL['pump']; return sdf.cyl((x, y, -170), (x, y, ZF - 1), 50 + d, 3)          # room for the steering pump beside the timing cover
+def solid_timing():
+    boss = [sdf.cyl((x, y, ZF - 8), (x, y, ZF + 16), 26, 4) for x, y, r in (PUL['idU'], PUL['idL'], PUL['id1'])] + [sdf.cyl((0, 143, ZF - 8), (0, 143, ZF + 12), 74, 6), sdf.cyl((0, 0, ZF - 10), (0, 0, ZF + 8), 52, 5)]
+    pads = [sdf.cyl(B(s, u, CAM[1], ZF - 6), B(s, u, CAM[1], ZF + 14), 40, 6) for s in (1, -1) for u in (-CAM[0], CAM[0])]; rib = [sdf.box((0, 70, ZF - 2), (8, 300, 14), 3, rot((0, 0, 1), a)) for a in (-52, -28, 28, 52)] + [sdf.slab((80, 0), PUL['id1'][:2], 40, 27, ZF - 26, ZF - 2, 5)]
+    return sdf.D(3, sdf.U(8, outline_timing(Z0, ZF), *boss, *pads, *rib, *[sdf.cyl(A(e[0], e[1], ZF - 34), A(e[0], e[1], ZF + 2), 13, 3) for e in EDGE]), sdf.box((0, RAIL - 50, -90), (400, 100, 160), 0), recess())
+def solid_pan():                                     # aluminum pan under block and timing cover
+    p = sdf.U(12, sdf.box((0, -93, -364), (318, 46, 456), 12), sdf.box((0, -93, -100), (250, 46, 104), 12), sdf.box((-20, -124, -330), (250, 60, 470), 22), sdf.box((-46, -160, -516), (240, 90, 156), 20)); f = [sdf.cyl((x, -76, z), (x, -104, z), 12, 2) for x, z in PAN_BOLTS]; r = [sdf.box((0, -120, z), (270, 40, 8), 2) for z in (-180, -250, -320, -390)]
+    return sdf.U(7, p, *f, *r)
+
+
 def block():
-    b = sdf.U(14, sdf.box((0, 40, -330), (330, 230, 520), 20), *[sdf.box(B(s, 0, 190, -330 + s * 12), (196, 190, 470), 12, BANK(s)) for s in (1, -1)])
-    ribs = [sdf.box((s * 168, 24, z), (10, 150, 12), 3) for s in (1, -1) for z in range(-540, -100, 70)] + [sdf.box((s * 166, y, -330), (12, 9, 500), 3) for s in (1, -1) for y in (-40, 40, 96)]
-    put('engine_block', sdf.skin(sdf.U(7, b, *ribs, *[sdf.box((s * 182, 34, -300), (44, 84, 116), 8) for s in (1, -1)]), 6, 12000, 'cast_alu2', 44))
+    put('engine_block', sdf.skin(solid_block(), 6, 12000, 'cast_alu2', 44))
     for s in (1, -1):
-        h = sdf.U(8, sdf.box(B(s, 0, 312, -330 + s * 12), (212, 76, 452), 8, BANK(s)), *[sdf.box(B(s, s * 104, 306, -330 + s * 12 + z), (26, 44, 84), 7, BANK(s)) for z in (-140, 0, 140)]); put('cylinder_head' + ('' if s > 0 else '_r'), sdf.skin(h, 6, 4000, 'cast_alu', 44))
-        v = sdf.U(12, sdf.box(B(s, 0, 368, -330 + s * 12), (204, 56, 446), 16, BANK(s)), sdf.box(B(s, s * -34, 396, -330 + s * 12), (84, 34, 420), 14, BANK(s)), sdf.box(B(s, s * 56, 388, -330 + s * 12), (60, 26, 430), 12, BANK(s)))
-        bs = [bolt(B(s, s * 104, 360, -330 + s * 12 + z), BANK(s) @ A(0, 1, 0), 10) for z in (-190, -70, 70, 190)] + [bolt(B(s, -s * 96, 372, -330 + s * 12 + z), BANK(s) @ A(0, 1, 0), 10) for z in (-190, 190)]
-        put('valve_cover' + ('' if s > 0 else '_r'), sdf.skin(v, 5, 6000, 'black_plastic', 40), *bs)
-        for i, z in enumerate((-190, -330, -470)): # coils stand in a row over the plugs
-            c = B(s, 10 * s, 402, z + s * 12); u = BANK(s) @ A(0, 1, 0); F = BANK(s); put('ignition_coils' + ('' if s > 0 else '_r'), rbox((0, 0, 0), (46, 26, 40), 6, 2, 'black_plastic').x(F, c + u * 12), rbox((0, 0, 0), (26, 22, 26), 4, 1, 'connector').x(F, c + u * 14 + F @ A(s * 34, 0, 0)), cyl(c - u * 30, c + u * 2, 15, 1, 18, 'rubber'), bolt(c + F @ A(-s * 30, 4, 0), u, 10))
-    # fronts of the heads and the timing chain cover
-    t = sdf.U(20, sdf.slab((0, -20), (0, 120), 118, 150, ZF - 40, ZF, 7), *[sdf.slab((0, 60), B(s, 0, 330, 0)[:2], 140, 104, ZF - 40, ZF, 7) for s in (1, -1)]); boss = [sdf.cyl((x, y, ZF - 8), (x, y, ZF + 16), 26, 4) for x, y, r in (PUL['idU'], PUL['idL'], PUL['id1'])] + [sdf.cyl((0, 143, ZF - 8), (0, 143, ZF + 12), 74, 6), sdf.cyl((0, 0, ZF - 10), (0, 0, ZF + 8), 52, 5)]
-    pads = [sdf.cyl(B(s, u, 330, ZF - 6), B(s, u, 330, ZF + 14), 40, 6) for s in (1, -1) for u in (-48, 48)]; rib = [sdf.box((0, 70, ZF - 2), (8, 300, 14), 3, rot((0, 0, 1), a)) for a in (-52, -28, 28, 52)]; edge = [B(s, u, v, 0) for s in (1, -1) for u, v in ((s * 96, 372), (s * 104, 300), (s * 112, 222))] + [A(s * 118, y, 0) for s in (1, -1) for y in (-86, -20, 50)]
-    t = sdf.U(8, t, *boss, *pads, *rib, *[sdf.cyl(A(e[0], e[1], ZF - 34), A(e[0], e[1], ZF + 2), 13, 3) for e in edge]); put('timing_cover', sdf.skin(t, 4.6, 22000, 'cast_alu', 44), *[bolt((e[0], e[1], ZF + 1), (0, 0, 1), 10) for e in edge])
+        n = '' if s > 0 else '_r'; z, L = ends(s); F = BANK(s); u = F @ A(0, 1, 0); put('cylinder_head' + n, sdf.skin(solid_head(s), 6, 5000, 'cast_alu', 44))
+        put('valve_cover' + n, sdf.skin(solid_cover(s), 5, 6000, 'black_plastic', 40), *[bolt(B(s, s * 107, 348, z + q * L), u, 10) for q in (-.42, -.14, .14, .42)], *[bolt(B(s, -s * 103, 372, z + q * L), u, 10) for q in (-.42, .42)])
+        for q in bank(s): # one coil over each cylinder
+            c = B(s, 0, 402, q); put('ignition_coils' + n, rbox((0, 0, 0), (46, 26, 40), 6, 2, 'black_plastic').x(F, c + u * 12), rbox((0, 0, 0), (26, 22, 26), 4, 1, 'connector').x(F, c + u * 14 + F @ A(s * 34, 0, 0)), cyl(c - u * 30, c + u * 2, 15, 1, 18, 'rubber'), bolt(c + F @ A(-s * 30, 4, 0), u, 10))
+    put('timing_cover', sdf.skin(solid_timing(), 4.6, 22000, 'cast_alu', 44), *[bolt((e[0], e[1], ZF + 1), (0, 0, 1), 10) for e in EDGE])
     # actuators on the camshaft fronts
-    put('cam_actuators', *[lathe([(0, 0), (34, 0), (38, 4), (38, 26), (30, 34), (0, 34)], B(s, u, 330, ZF + 12), (0, 0, 1), 30, 'cast_alu2') for s in (1, -1) for u in (-48, 48)], *[rbox(B(s, u, 330, ZF + 34) + A(0, 40, -8), (24, 26, 22), 4, 1, 'connector') for s in (1, -1) for u in (-48, 48)])
+    put('cam_actuators', *[lathe([(0, 0), (34, 0), (38, 4), (38, 26), (30, 34), (0, 34)], B(s, u, CAM[1], ZF + 12), (0, 0, 1), 30, 'cast_alu2') for s in (1, -1) for u in (-CAM[0], CAM[0])], *[rbox(B(s, u, CAM[1], ZF + 34) + A(0, 40, -8), (24, 26, 22), 4, 1, 'connector') for s in (1, -1) for u in (-CAM[0], CAM[0])])
 
 
 def belt_drive():
@@ -47,7 +70,7 @@ def belt_drive():
 
 
 def pump():
-    x, y, r = PUL['pump']; s = sdf.U(10, sdf.cyl((x, y, -128), (x, y, -30), 44, 8), sdf.cyl((x, y, -40), (x, y, -20), 24, 4), sdf.box((x - 30, y + 34, -92), (54, 40, 60), 9), sdf.cyl((x + 18, y + 46, -84), (x + 26, y + 70, -84), 15, 3), sdf.box((x + 26, y - 40, -84), (60, 26, 64), 7))
+    x, y, r = PUL['pump']; s = sdf.U(10, sdf.cyl((x, y, -128), (x, y, -30), 44, 8), sdf.cyl((x, y, -40), (x, y, -20), 24, 4), sdf.box((x - 30, y + 34, -92), (54, 40, 60), 9), sdf.cyl((x - 24, y + 29, -48), (x - 58, y + 54, -48), 11, 2), sdf.box((x + 26, y - 40, -84), (60, 26, 64), 7))
     put('ps_pump', sdf.skin(s, 3.4, 9000, 'cast_alu', 42), lathe([(0, 0), (30, 0), (32, 3), (32, 10), (26, 14), (0, 14)], (x, y, -128), (0, 0, -1), 28, 'cast_alu2'), *[bolt((x + 34 * math.cos(q), y + 34 * math.sin(q), -136), (0, 0, -1), 10) for q in np.radians((45, 135, 225, 315))]); put('ps_pump_pulley', pulley((x, y, 0), r, 30, dish=9, hub=20), nut((x, y, 9), (0, 0, 1), 22, stud=6))
     put('ps_pump_bolts', bolt((x + 52, y - 40, -52), (0, 0, 1), 14), bolt((x - 8, y + 58, -62), (0, 0, 1), 14)); put('ps_pump_bracket', sdf.skin(sdf.U(12, sdf.box((x + 70, y - 34, -84), (74, 60, 50), 8), sdf.box((x + 60, y + 44, -90), (110, 26, 40), 7)), 5, 1600, 'cast_alu2'))
     # pressure hose: banjo union on the pump, down to the steering gear
@@ -61,7 +84,7 @@ def hoses_ps(u):
     g1, g2 = A(236, RY + 62, RZ - 22), A(224, RY + 78, RZ - 26)
     a = [u + A(0, 0, 10), u + A(-4, -30, 26), A(-300, 730, 330), A(-318, 640, 350), A(-300, 560, 360)]; P.put('ps_pressure_hose', tube(bend(a[:3], 24), 6, 12, 'steel'), tube(spline([a[2], a[3], a[4], A(-270, 492, 344)], 9), 10.5, 14, 'hose'), cyl(a[2] + A(4, 14, 4), a[2] + A(-2, -14, -2), 11.6, 1, 16, 'steel'), cyl(A(-272, 500, 345), A(-262, 480, 342), 11.6, 1, 16, 'steel'), tube(bend([A(-264, 484, 342), A(-240, 462, 336), A(-60, 456, 330), A(120, 456, 326), A(190, 470, 316), A(230, 480, 300), g1 + A(-2, 18, -30), g1 + A(0, 0, -20), g1], 22), 5, 10, 'steel'))
     r0 = A(-452, 906, 556); P.put('ps_return_hose', tube(bend([g2, g2 + A(0, 0, -16), g2 + A(-10, 22, -20), A(196, 500, 330), A(120, 476, 340), A(-60, 476, 344), A(-250, 482, 356), A(-330, 520, 380)], 22), 5, 10, 'steel'), tube(spline([A(-322, 512, 376), A(-392, 590, 430), A(-440, 720, 500), A(-464, 840, 548), r0 + A(-14, 2, 0)], 9), 9, 14, 'hose')); P.put('ps_return_clamps', clamp(A(-338, 526, 386), (-.6, .7, .4), 10, 8, 1.2, 'zinc'), clamp(r0 + A(-15, -14, -2), (0, 1, 0), 10, 8, 1.2, 'zinc', True, 200))
-    s1 = E(PUL['pump'][0] + 24, PUL['pump'][1] + 66, -84); P.put('ps_supply_hose', tube(spline([r0 + A(16, 2, 0), r0 + A(18, -30, -6), A(-404, 836, 500), A(-330, 850, 420), A(-236, 890, 330), s1 + A(8, 34, 0), s1 + A(0, -4, 0)], 9), 11.5, 16, 'hose')); P.put('ps_supply_clamps', clamp(s1 + A(1.5, 8, 0), (.24, 1, 0), 12.4, 9, 1.3, 'zinc', True, 30), clamp(r0 + A(16.5, -13, -2), (0, 1, 0), 12.4, 9, 1.3, 'zinc', True, -20))
+    s1 = E(PUL['pump'][0] - 48, PUL['pump'][1] + 46.6, -48); w = unit(A(-.806, .592, -.03)); P.put('ps_supply_hose', tube(spline([r0 + A(16, 2, 0), r0 + A(18, -30, -6), A(-404, 838, 500), A(-354, 838, 424), A(-316, 852, 360), s1 + w * 26, s1 - w * 3], 9), 13.2, 16, 'hose')); P.put('ps_supply_clamps', clamp(s1 + w * 9, w, 14, 9, 1.3, 'zinc', True, 60), clamp(r0 + A(16.5, -13, -2), (0, 1, 0), 12.4, 9, 1.3, 'zinc', True, -20))
     # reservoir with its marks
     c = A(-452, 0, 556); P.put('ps_reservoir', lathe([(0, 908), (24, 908), (33, 916), (35, 930), (35, 1030), (30, 1042), (22, 1046), (22, 1052)], c, (0, 1, 0), 40, 'reservoir'), cyl(c + A(16, 911, 0), c + A(16, 892, 0), 8, 1, 14, 'reservoir'), cyl(c + A(-14, 911, 0), c + A(-14, 892, 0), 7, 1, 14, 'reservoir')); P.put('ps_reservoir_bracket', rbox(c + A(0, 968, -38), (84, 26, 5), 1.5, 1, 'black_plastic'), lathe([(35.4, 958), (38, 958), (38, 978), (35.4, 978), (35.4, 958)], c, (0, 1, 0), 36, 'black_plastic'), bolt(c + A(34, 968, -35), (0, 0, 1), 10))
     P.put('ps_fluid', lathe([(0, 912), (23, 912), (31.4, 918), (33, 930), (33, 940), (0, 940)], c, (0, 1, 0), 36, 'fluid_red')); P.put('ps_marks', *[rbox((0, y, 35.4), (w, 1.8, .9), .3, 0, 'label_k').r((0, 1, 0), 148, (0, 0, 0)).t(c) for y, w in ((1012, 22), (1000, 14), (982, 22), (970, 14))], *[text(t, 5.6, .7, 'label_k', at=(0, y, 35.2)).r((0, 1, 0), 148 + 36, (0, 0, 0)).t(c) for t, y in (('HOT', 1006), ('COLD', 976))])
@@ -70,8 +93,7 @@ def hoses_ps(u):
 
 def oil():
     # aluminum pan under the block, steel sump below its rear half
-    p = sdf.U(12, sdf.box((0, -92, -330), (318, 50, 510), 12), sdf.box((-20, -124, -330), (250, 60, 470), 22), sdf.box((-46, -160, -516), (240, 90, 156), 20)); f = [sdf.cyl((s * 152, -76, z), (s * 152, -104, z), 12, 2) for s in (1, -1) for z in range(-560, -70, 80)]; r = [sdf.box((0, -120, z), (270, 40, 8), 2) for z in (-180, -250, -320, -390)]
-    put('oil_pan', sdf.skin(sdf.U(7, p, *f, *r), 5, 15000, 'cast_alu', 44), *[bolt((s * 152, -104, z), (0, -1, 0), 10) for s in (1, -1) for z in range(-560, -70, 80)])
+    put('oil_pan', sdf.skin(solid_pan(), 5, 15000, 'cast_alu', 44), *[bolt((x, -104, z), (0, -1, 0), 10) for x, z in PAN_BOLTS])
     g = Polygon([(-150, -590), (54, -590), (70, -560), (70, -474), (40, -440), (-140, -440), (-158, -470), (-158, -566)]).buffer(-14).buffer(14, 6); rs = rings_of(shapely.segmentize(g, 20))[0]; mid = np.array([-44, -515.]); kk = lambda d: mid + (rs - mid) * (1 - d / 100); lv = [(-9, 0), (-9, -4), (3, -5), (8, -11), (15, -46), (21, -57), (32, -62), (44, -63)]; yp = -204; V = np.concatenate([np.column_stack([kk(d)[:, 0], np.full(len(rs), yp + h), kk(d)[:, 1]]) for d, h in lv]); n = len(rs); fa = grid_faces(len(lv), n, wrap_v=True); fa = np.concatenate([fa, tri2d([kk(44)]) + (len(lv) - 1) * n]); m = M(V, fa, 'black_gloss', 36); m.f = m.f if signed(m) > 0 else m.f[:, ::-1]
     ring_ = kk(-3); put('oil_sump', m, *[bolt((x, yp - 4.6, z), (0, -1, 0), 10) for x, z in resample2(ring_, 13)])
     d = A(2, yp - 62, -494); n = unit(A(0, -1, .0)); put('oil_sump', lathe([(0, 0), (17, 0), (17, 3), (0, 3)], d + A(0, 2, 0), n, 24, 'black_gloss')); put('oil_drain_gasket', lathe([(6.6, 0), (11.5, 0), (11.5, 1.8), (6.6, 1.8), (6.6, 0)], d + n * 1.2, n, 26, 'alu')); put('oil_drain_plug', bolt(d + n * 3, n, 14, 9, True, 15, 12))
@@ -88,7 +110,7 @@ def oil():
     put('oil_filter_pipe', cyl(a + A(0, -118, 0), a + A(0, -62, 0), 7.4, .5, 18, 'white_plastic', bore=5.4), lathe([(7, 0), (12, 0), (12, 3), (7, 3)], a + A(0, -100, 0), (0, -1, 0), 20, 'white_plastic'))
     # filler cap and dipstick
     c = A(126, 0, -96); put('oil_filler_neck', lathe([(24, 372), (27, 372), (27, 452), (24, 452), (24, 372)], c, (0, 1, 0), 30, 'black_plastic')); put('oil_filler_cap', lathe([(0, 450), (32, 450), (35, 453), (35, 463), (32, 467), (0, 467)], c, (0, 1, 0), 40, 'black_plastic'), rbox(c + A(0, 473, 0), (56, 15, 13), 4, 2, 'black_plastic'), *[rbox(c + A(35 * math.cos(q), 458, 35 * math.sin(q)), (3, 10, 5), .8, 0, 'black_plastic', rot((0, 1, 0), -math.degrees(q))) for q in np.linspace(0, 2 * pi, 20, endpoint=False)], text('0W-20', 8, .8, 'label_w', R=np.array([[1., 0, 0], [0, 0, 1.], [0, -1., 0]]), at=c + A(0, 467, 23)))
-    tb = [(-176, -84, -150), (-210, 60, -120), (-250, 240, -96), (-262, 380, -90), (-262, 430, -88)]; put('dipstick_tube', tube(spline(tb, 8), 5, 10, 'steel'), rbox((-250, 250, -92), (24, 14, 4), 1, 1, 'zinc')); put('dipstick', lathe([(0, 0), (7, 0), (7, 12), (4, 14), (0, 14)], (-262, 428, -88), (0, 1, 0), 16, 'yellow'), tube(np.array([(-262 + 15 * math.cos(q), 458 + 15 * math.sin(q), -88) for q in np.linspace(-pi / 2, 1.5 * pi, 20)]), 3.4, 8, 'yellow'), tube(spline(tb, 8)[::-1], 1.6, 6, 'steel'))
+    tb = [(-176, -84, -150), (-206, 50, -138), (-290, 178, -138), (-316, 283, -108), (-300, 372, -94), (-267, 414, -89), (-262, 430, -88)]; put('dipstick_tube', tube(spline(tb, 8), 5, 10, 'steel'), rbox((-308, 252, -115), (26, 14, 4), 1, 1, 'zinc')); put('dipstick', lathe([(0, 0), (7, 0), (7, 12), (4, 14), (0, 14)], (-262, 428, -88), (0, 1, 0), 16, 'yellow'), tube(np.array([(-262 + 15 * math.cos(q), 458 + 15 * math.sin(q), -88) for q in np.linspace(-pi / 2, 1.5 * pi, 20)]), 3.4, 8, 'yellow'), tube(spline(tb, 8)[::-1], 1.6, 6, 'steel'))
 
 
 def signed(m): v = m.v - m.mid; return np.einsum('ij,ij->i', v[m.f[:, 0]], np.cross(v[m.f[:, 1]], v[m.f[:, 2]])).sum()

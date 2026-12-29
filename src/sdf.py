@@ -4,6 +4,8 @@ import numpy as np
 from geo import M, A, unit, rot, frame, weld
 from skimage.measure import marching_cubes
 import fast_simplification as fs
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 F32 = np.float32
 
@@ -129,8 +131,8 @@ def I(k, a, b): return S(lambda p: -_smin(-a.f(p), -b.f(p), k), np.maximum(a.lo,
 def shell(a, t): return S(lambda p: np.abs(a.f(p) + t / 2) - t / 2, a.lo, a.hi)
 
 
-def skin(s, res=4, tris=None, mat='cast_alu', crease=42, snap=2, keep=.0):
-    """surface of the solid as triangles"""
+def skin(s, res=4, tris=None, mat='cast_alu', crease=42, snap=2, agg=4, crumbs=0):
+    """surface of the solid as triangles. agg: how hard to press for the number of triangles, 4 is careful. crumbs: loose bits and bubbles smaller than this many mm3 are left out"""
     lo, hi = s.lo - res * 2.5, s.hi + res * 2.5; n = np.ceil((hi - lo) / res).astype(int) + 1; B = 8; nb = np.ceil(n / B).astype(int); n = nb * B
     g = np.full(tuple(n + 1), 1e3, F32); ctr = np.stack(np.meshgrid(*[lo[k] + (np.arange(nb[k]) + .5) * B * res for k in range(3)], indexing='ij'), -1).astype(F32); d = s(ctr.reshape(-1, 3)).reshape(ctr.shape[:-1])
     act = np.argwhere(np.abs(d) < B * res * .8660254 * 1.25 + res * 2); off = np.stack(np.meshgrid(*[np.arange(B + 1)] * 3, indexing='ij'), -1).reshape(-1, 3)
@@ -138,8 +140,10 @@ def skin(s, res=4, tris=None, mat='cast_alu', crease=42, snap=2, keep=.0):
     for i in range(0, len(act), 400):
         a = act[i:i+400]; idx = (a[:, None, :] * B + off[None]).reshape(-1, 3); p = (lo + idx * res).astype(F32); g[idx[:, 0], idx[:, 1], idx[:, 2]] = s(p)
     v, f, _, _ = marching_cubes(g, 0, spacing=(res,) * 3); v = v + lo; f = f[:, ::-1]
+    if crumbs:
+        k = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False)[1][f[:, 0]]; big = np.abs(np.bincount(k, np.einsum('ij,ij->i', v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))) / 6)) > crumbs; f = f[big[k]]
     if tris and len(f) > tris:
-        v, f = weld(v, f, 1e-4); v, f = fs.simplify(v.astype(F32), f.astype(np.int32), target_count=int(tris), agg=4); v = v.astype(float); f = f.astype(np.int64)
+        v, f = weld(v, f, 1e-4); v, f = fs.simplify(v.astype(F32), f.astype(np.int32), target_count=int(tris), agg=agg); v = v.astype(float); f = f.astype(np.int64)
     e = .5
     for _ in range(snap):
         q = v.astype(F32); d0 = s(q); gr = np.stack([s(q + np.array([e * (k == j) for j in range(3)], F32)) - s(q - np.array([e * (k == j) for j in range(3)], F32)) for k in range(3)], -1) / (2 * e); l = np.maximum(np.sum(gr * gr, -1), .2); st = np.clip(d0 / l, -res * .6, res * .6); v = v - gr * st[:, None]

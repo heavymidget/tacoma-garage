@@ -17,3 +17,4 @@ src/geo_c/geo.so
 src/out/*
 !src/out/info.json
 !src/out/shop.json
+!src/out/inside.json

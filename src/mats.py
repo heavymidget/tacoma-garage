@@ -10,6 +10,8 @@ MATS = {
     'yellow': ('#e0b21c', 0, .5), 'red': ('#b3221d', 0, .5), 'blue': ('#1d4f9c', 0, .5), 'green': ('#2f7a45', 0, .5), 'orange': ('#d9691e', 0, .5), 'label_w': ('#e9e9e4', 0, .6), 'label_k': ('#141414', 0, .6), 'label_y': ('#e8c52b', 0, .55),
     'fabric': ('#3a3b3d', 0, .96), 'fabric2': ('#2b2c2e', 0, .96), 'dash': ('#2a2b2d', 0, .8), 'dash2': ('#4c4e51', 0, .7), 'carpet': ('#262728', 0, 1), 'headliner': ('#a9a59b', 0, .97), 'screen': ('#07090b', 0, .12), 'silver_trim': ('#9a9da0', .6, .4),
     'fluid_red': ('#7d1a16', 0, .15, .8), 'fluid_pink': ('#d8587e', 0, .15, .75), 'fluid_oil': ('#8a5a14', 0, .15, .8), 'dark': ('#0b0b0c', 0, .95), 'bedliner': ('#2c2d2f', 0, .92), 'radiator': ('#6d7174', .6, .55), 'jack_red': ('#a8231c', .1, .42), 'stand_gray': ('#5c6063', .3, .5), 'wood': ('#a7814f', 0, .8), 'pan': ('#22252a', 0, .6),
+    # inside the engine and the transmission
+    'forged': ('#63666a', .65, .5), 'guide': ('#6f4a2c', 0, .5), 'friction': ('#6b5236', 0, .9), 'bronze': ('#a07a3e', .8, .4), 'gear': ('#aeb0b0', .85, .36), 'gear2': ('#8d9194', .85, .4), 'drum': ('#85888c', .75, .42),
     'copper_wire': ('#b3703f', .8, .4), 'gasket': ('#7e8286', .6, .5),
 }
 

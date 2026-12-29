@@ -8,9 +8,9 @@ const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null
 const LIMITS = { area: 150, share: .35, plenty: 1000, sliver: .13 }; // partly covered is fine when plenty of pixels are clear and it's more than a sliver of the part
 const { g, end } = await start(1280, 720, false);
 const R = await g.evaluate(async (only, k, of, KEY, AT) => {
-  const D = garage.debug, get = async f => (await import(`${AT}data/${f}.js`)).default, C = await get('checks'), J = await get('jobs'), P = await get('parts'), { files } = await import(AT + 'data/areas.js');
+  const D = garage.debug, get = async f => (await import(`${AT}data/${f}.js`)).default, C = await get('checks'), J = await get('jobs'), P = await get('parts'), { files } = await import(AT + 'data/areas.js'), { rigs } = await import(AT + 'data/inside.js');
   D.stop(); D.renderer.render = scene => scene.updateMatrixWorld(); // what drawing would have done for the parts that are held or moved
-   for (const f in files) await garage.add(f);
+  for (const f in files) if (!rigs[f]) await garage.add(f); // no step works inside the engine or the transmission
   while (!Object.values(D.nodes).every(o => o.meshes.every(m => m.geometry.boundsTree))) await new Promise(r => setTimeout(r, 50));
   const THREE = await import('three'), { ray, camera } = D, narrow = camera.clone(), frustum = new THREE.Frustum(), spent = { step: 0, look: 0 }, v = camera.position.clone(), at = { x: 0, y: 0 }; let W = 1, H = 1;
   const clear = m => m.material.transparent && m.material.opacity < .5; // window glass hides nothing

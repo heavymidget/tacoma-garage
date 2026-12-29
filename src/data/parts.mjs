@@ -14,7 +14,7 @@ P('camActuators', 'Cam timing actuators', 'cam_actuators', 'Turn the camshafts a
 P('engineCover', 'Engine cover', 'engine_cover', 'Quiets the engine and hides it. It pulls straight up off its rubber mounts.', { on: ['intakeManifold'] });
 P('intakeManifold', 'Intake manifold', 'intake_manifold', 'Spreads the air to the six cylinders.', { on: ['cylinderHead'] });
 P('throttleBody', 'Throttle body', 'throttle_body', 'Lets in as much air as the gas pedal asks for.', { on: ['intakeManifold'] });
-P('exhaustManifold', 'Exhaust manifold with converter', 'exhaust_manifold', 'Collects the exhaust of one bank and cleans it. Gets hot enough to burn you long after the engine is off.', { on: ['cylinderHead'] });
+P('exhaustManifold', 'Front catalytic converter', 'exhaust_manifold', 'Cleans the exhaust of one bank. It bolts straight to the cylinder head, because the exhaust manifold is part of the head. Stays hot enough to burn you long after the engine is off.', { on: ['cylinderHead'] });
 P('exhaustShield', 'Exhaust heat shield', 'exhaust_shield', 'Keeps the heat of the exhaust away from hoses and wires.', { on: ['exhaustManifold'] });
 P('engineMount', 'Engine mount', 'engine_mount', 'Carries the engine on the frame and swallows its shaking.', { on: ['frame'] });
 P('engineHarness', 'Engine wiring', 'engine_harness', 'Joins the sensors, coils and injectors to the engine computer.');

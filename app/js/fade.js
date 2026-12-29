@@ -64,10 +64,11 @@ export function depth(clouds, x, y, best) {
 }
 
 // one material for everything faint, fainter still in front of the selected part (`mid` away): clear faces, thin edges, no textures. It is drawn front to back and writes depth, so only the nearest faint surface shows
-export function glass() {
-  const m = new THREE.ShaderMaterial({ uniforms: { k: { value: 1 }, ink: { value: new THREE.Color(1, 1, 1) }, face: { value: .05 }, edge: { value: .5 }, mid: { value: 0 } }, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'uniform float k,face,edge,mid;uniform vec3 ink;varying vec3 n,v;void main(){float r=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(ink,mix(.55,(face+edge*r*r*r)*(mid>0.?mix(.22,1.,smoothstep(.6,1.05,v.z/mid)):1.),k));}' });
+// `like`: another one that follows the first, for what is cut open by a plane
+export function glass(like) {
+  const cut = !!like, m = new THREE.ShaderMaterial({ clipping: cut, uniforms: like ? like.uniforms : { k: { value: 1 }, ink: { value: new THREE.Color(1, 1, 1) }, face: { value: .05 }, edge: { value: .5 }, mid: { value: 0 } }, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec3 n,v;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
+    fragmentShader: '#include <clipping_planes_pars_fragment>\nuniform float k,face,edge,mid;uniform vec3 ink;varying vec3 n,v;void main(){\n#include <clipping_planes_fragment>\nfloat r=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(ink,mix(.55,(face+edge*r*r*r)*(mid>0.?mix(.22,1.,smoothstep(.6,1.05,v.z/mid)):1.),k));}' });
   m.tell = function () { m.uniforms.k.value = this.userData.k; m.uniformsNeedUpdate = true; };
   return m;
 }

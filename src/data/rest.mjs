@@ -10,7 +10,7 @@ export const car = {
   brand: ['2018', 'Tacoma', 'TRD Off-Road'], // the name at the top of the page, with the middle word in bold
   noun: 'truck', // how the page speaks of it: "My truck", "Check on truck"
   title: 'Tacoma garage',
-  about: '3D repair guide for a white 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-foot bed. Turn the truck, open the hood, tap a part for its name, part number and torque, or pick a job and follow it step by step beside the 3D view. Shows which service is due by mileage and logs finished jobs. Works on a phone.',
+  about: '3D repair guide for a white 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-foot bed. Turn the truck, open the hood, tap a part for its name, part number and torque, or pick a job and follow it step by step beside the 3D view. Cut the engine and the transmission open and watch them turn, in every gear. Shows which service is due by mileage and logs finished jobs. Works on a phone.',
   size: { length: 572.7, width: 191, height: 179.2, wheelbase: 358.2, nose: 93 }, // in cm. nose: from the front axle to the front bumper
   sources: [['Toyota’s manuals'], ['owners’ guides']], // where steps and torques come from. ['name', 'https://...'] makes a link
   saveCar: true,
@@ -89,7 +89,7 @@ export const checks = {
     steps: {
       fill: { run: 'psTopUp', to: 'clean' }, clean: { run: 'psClean', to: 'reservoir' },
       reservoir: { part: 'psReservoir', do: 'Look at the reservoir, its cap and the two hoses under it.', tools: ['flashlight'], view: L('psReservoir', [.42, .4, -1], 8, [0, -.2, 0]), seeThrough: ['airBoxLower', 'airDuct'], ask: 'Where is it wet?', answers: [['At the cap or the top', 'cap'], ['At a hose under it', 'hoseEnds'], ['Nowhere, it is dry', 'inlet']] },
-      inlet: { part: 'psSupplyHose', with: ['psSupplyClamps'], do: 'Follow the supply hose to the pump and look at its clamp there.', tools: look, view: V([-1.9, 8.55, 2.85], [-.58, .8, -.16], 4.6), label: [-1.92, 8.5, 2.92], seeThrough: faint, ask: 'Is the end of the hose wet?', answers: [['Yes', 'hoseEnds'], ['No', 'union']] },
+      inlet: { part: 'psSupplyHose', with: ['psSupplyClamps'], do: 'Follow the supply hose to the pump and look at its clamp there.', tools: look, view: V([-2.72, 8.28, 3.34], [.1, .75, .9], 5.2), label: [-2.79, 8.35, 3.37], seeThrough: faint, ask: 'Is the end of the hose wet?', answers: [['Yes', 'hoseEnds'], ['No', 'union']] },
       union: { part: 'psPressureUnion', do: 'Look at the bolt that joins the pressure hose to the pump.', tools: look, view: L('psPressureUnion', [-.35, 1, .45], 6), seeThrough: faint, ask: 'Is it wet around the bolt?', answers: [['Yes', 'gasket'], ['No', 'pump']] },
       pump: { part: 'psPump', do: 'Look behind the pump’s pulley and along the pump’s seams.', tools: look, view: L('psPump', [-.5, .8, .5], 7), seeThrough: faint, ask: 'Is the pump itself wet?', answers: [['Yes, with red or yellow fluid', 'pumpSeal'], ['Yes, with brown or black oil', 'engineOil'], ['No', 'lines']] },
       lines: { part: 'psPressureHose', with: ['psReturnHose', 'psReturnClamps'], do: 'Follow both hoses and pipes down to the steering gear.', tools: look, view: L('psPressureHose', [-.5, -.15, 1], 15), label: [-3.18, 6.4, 3.5], seeThrough: [...faint, 'frontCrossmember', 'stabilizerBar', 'frame'], specs: [['Feel for', 'Soft, swollen or chafed spots']], ask: 'Is a hose or a pipe wet?', answers: [['A hose or a pipe', 'hose'], ['The pipe fittings on the steering gear', 'fitting'], ['Neither', 'boots']] },

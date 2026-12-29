@@ -1,7 +1,8 @@
 // Writes the data files in the form the app reads
 import fs from 'fs'; import path from 'path';
-import { parts } from './parts.mjs'; import { procedures } from './procedures.mjs'; import * as R from './rest.mjs';
-const APP = process.argv[2] || new URL('../../app', import.meta.url).pathname, DIR = APP + '/truck', D = DIR + '/data', info = JSON.parse(fs.readFileSync(new URL('../out/info.json', import.meta.url)));
+import { parts as outside } from './parts.mjs'; import { procedures } from './procedures.mjs'; import * as R from './rest.mjs'; import * as In from './inside.mjs';
+const APP = process.argv[2] || new URL('../../app', import.meta.url).pathname, DIR = APP + '/truck', D = DIR + '/data', read = f => JSON.parse(fs.readFileSync(new URL('../out/' + f, import.meta.url))), info = read('info.json'), rigs = read('inside.json'), parts = { ...outside, ...In.parts };
+for (const f in info) if (!R.files[f] && !In.files[f]) { delete info[f]; delete rigs[f]; } // made once, but not part of this guide any more
 fs.mkdirSync(D, { recursive: true }); fs.mkdirSync(DIR + '/model', { recursive: true });
 // writes a value as JavaScript; text stays exactly as it is
 const js = v => typeof v === 'string' ? `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'` : Array.isArray(v) ? `[${v.map(js).join(', ')}]` : v && typeof v === 'object' ? `{${Object.entries(v).filter(e => e[1] !== undefined).map(([k, x]) => `${/^[a-zA-Z_$][\w$]*$/.test(k) ? k : js(k)}: ${js(x)}`).join(', ')}}` : JSON.stringify(v ?? null);
@@ -18,9 +19,10 @@ out('parts', `// Every part the app can name: { name, number, nodes: [objects in
 out('details', `// What each part does\nexport default ${table(does)};\n`); out('joins', `// What is joined to what. Each join is written once and shown on both parts\nexport default ${table(joins)};\n`);
 out('procedures', `// Blocks of steps that the jobs are made of. Lengths in the 3D view: 1 = 10 cm, [to the left, up, forward]\nexport default {\n${Object.entries(procedures).map(([k, p]) => `  ${k}: {\n    ${js({ ...p, steps: undefined }).slice(1, -1)},\n    steps: [\n${p.steps.map(s => '      ' + js(s) + ',').join('\n')}\n    ],\n  },`).join('\n')}\n};\n`);
 out('jobs', `export default ${table(R.jobs)};\n`); out('checks', `// Jobs that start with a question, or with finding the cause\nexport default ${table(R.checks)};\n`); out('menu', `export default ${js(R.menu)};\n`); out('safety', `export default ${table(R.safety)};\n`); out('car', `export default ${js(R.car)};\n`);
-out('areas', `// Where the camera stands, and which model file holds what\nexport const areas = ${table(R.areas)};\nexport const files = ${table(R.files)};\nexport const first = ${js(R.first)};\n`); out('fitted', `export default ${js(R.fitted)};\n`); out('circuits', 'export const colors = {};\nexport default {};\n');
+out('areas', `// Where the camera stands, and which model file holds what\nexport const areas = ${table({ ...R.areas, ...In.areas })};\nexport const files = ${table({ ...R.files, ...In.files })};\nexport const first = ${js(R.first)};\n`); out('fitted', `export default ${js(R.fitted)};\n`); out('circuits', 'export const colors = {};\nexport default {};\n');
 const body = Object.keys(parts).filter(id => fileOf[parts[id].nodes[0]] === 'body');
 out('groups', `export const hood = ${js(R.hood)};\n// if one of these is in the way of a job on something else, all of them go see-through\nexport const together = ${js([body, ['wheelFront', 'lugsFront'], ['wheelRear', 'lugsRear']])};\nexport const isWiring = () => false;\n`); out('sets', `export const bodyPanels = ${js(R.bodyPanels)};\n`);
+out('inside', `// The view inside the engine and the transmission. rigs: how everything in them moves, in units of 10 cm, measured along the crankshaft (src/engine_in.py, src/trans_in.py)\nexport const rigs = ${table(rigs, JSON.stringify)};\nexport default ${table(In.views)};\n`);
 out('service', `// The service plan. The owner's own record is kept apart from it, in mine.js\n// job: the job that does it, every: how often, soft: no fixed interval\nexport default ${js(R.service)};\n`);
 // the vehicle's name in the two files outside its folder
 fs.writeFileSync(APP + '/cars/index.js', `// The vehicle of this guide. at: the folder with its data/ and model/. Written by src/data/gen.mjs\nexport default [\n  ${js({ id: R.car.id, name: R.car.name, at: 'truck/' })},\n];\n`);

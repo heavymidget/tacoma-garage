@@ -2,7 +2,7 @@
 import { start, AT } from './lib.mjs';
 const [what, dist, at] = process.argv.slice(2), [id, step] = what.split('#'), { g, end } = await start({ w: 480, h: 860, touch: true });
 const R = await g.evaluate(async (id, step, dist, at, AT) => {
-  const D = garage.debug, { files } = await import(AT + 'data/areas.js'); D.stop(); D.renderer.render = s => s.updateMatrixWorld(); for (const f in files) await garage.add(f);
+  const D = garage.debug, { files } = await import(AT + 'data/areas.js'), { rigs } = await import(AT + 'data/inside.js'); D.stop(); D.renderer.render = s => s.updateMatrixWorld(); for (const f in files) if (!rigs[f]) await garage.add(f);
   while (!Object.values(D.nodes).every(o => o.meshes.every(m => m.geometry.boundsTree))) await new Promise(r => setTimeout(r, 50));
   garage.guide(id, step); while (!garage.ready()) await new Promise(r => setTimeout(r, 5)); D.set(2.6); D.set(2.6);
   const s = garage.plan(id).steps[step], THREE = await import('three'), { ray } = D, own = [s.part, ...(s.with || [])].slice(0, 1).flatMap(p => D.of(p)).filter(o => o.visible).flatMap(o => o.meshes), mine = new Set(own), solid = D.solid().filter(m => !(m.material.transparent && m.material.opacity < .5));
