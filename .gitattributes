@@ -1,0 +1,4 @@
+# 3D files as text: keep them out of diffs and language statistics
+*.glb.txt -diff linguist-generated
+app/lib/** linguist-vendored
+app/truck/data/** linguist-generated

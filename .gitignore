@@ -1,0 +1,19 @@
+# your own record: odometer, service dates, what needs attention (start from app/mine.example.js)
+app/mine.js
+# logs and private notes
+*.log
+logs/
+*maintenance-log*
+private/
+.env*
+
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# made by setup.sh
+src/geo_c/geo.so
+# made by src/export.py. Kept: where every object is, which the data step needs. The finished 3D files are in app/truck/model
+src/out/*
+!src/out/info.json
+!src/out/shop.json

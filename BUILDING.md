@@ -1,0 +1,89 @@
+# How it is built
+
+`app/` is the page. `src/` makes what the page shows: Python modules build every part of the truck, data files describe parts, jobs and the service plan, and tests look at the result.
+
+All commands run in `src/`, after `bash setup.sh` once in the folder above it.
+
+```
+python3 export.py                         # the 3D files, about 45 s. "python3 export.py chassis" makes one of them
+node data/gen.mjs                         # writes data and 3D files into ../app
+node test/check-data.mjs ../app/truck     # must end with "all right"
+node test/see.mjs                         # is the part of every step visible? about 15 s
+W=390 H=760 TOUCH=1 DPR=2 node test/look.mjs /tmp/p 'garage.home()' "garage.guide('oilChange',3)"
+```
+
+`look.mjs` writes one picture per piece of code. Useful code: `garage.home()`, `garage.guide(job, step)`, `garage.check(job)`. Jobs with versions are named `job/version`.
+
+# A guide for another truck or car
+
+## Order of work
+
+1. **Start from the vehicle's own records**: the maintenance log, what is due, what is changed on it. Find out the exact version and body, engine and gearbox, color, wheels and modifications before modeling.
+2. **Put its name in**: `car` in `src/data/rest.mjs` holds the name, the words the page uses ("truck" or "car"), the size and the sources. `gen.mjs` writes them into the page.
+3. **Pick 10 to 16 jobs.** What is due comes first, then regular service. Leave out what a home garage should not do.
+4. **Collect the facts, each with its source.** Fluids and amounts for this exact version, torque in both units, part numbers, plug and bolt sizes, jack points, order of steps, warnings. Good sources: the owner's manual, service manual pages, part catalogs, long threads in owners' forums, illustrated DIY guides. Two sources for anything that could break the vehicle or hurt someone. What stays open gets `'check'`, and the page shows "Check on truck" beside it. Never fill a gap with a guess, and never keep a value of the Tacoma.
+5. **Collect dimensions**: length, width, height, wheelbase, track, ground clearance, tire size, engine drawings, belt routing. Scale side, front and top photos to them.
+6. **Model it**, one module per area, looking at pictures after each part. Start with `dims.py`. Another pickup on a frame can start from this one's frame, axles, springs and driveshafts and change their shapes and places. Body, engine and cab are quicker to write new.
+7. **Write the data**: parts, then procedures, then jobs, checks and the service plan.
+8. **Check every step in a picture** (see below), then click through the page at phone size.
+9. **Write down what is estimated**: shapes that are not from a scan, and steps that nobody has tried.
+
+## What differs from vehicle to vehicle
+
+- **Jack points and stands**: take them from the manual. Unibody cars have no frame: a wrong point bends the car. `shop.py` holds the poses, `raiseFront`, `raiseRear` and `raiseAll` in `procedures.mjs` the steps.
+- **Engine not in front**: move the `bay` area's camera to the back and make `hood` in `rest.mjs` the engine lid with its own hinge. For lids at both ends add the second one as `hood.more`, with the `area` it belongs to. The buttons then say "Open lids".
+- **Hybrid or electric**: the engine can start by itself while the vehicle is on. Every job starts with it switched off and the key well away. Leave out anything behind orange cables or a high-voltage label, and say so in the app. The 12-volt battery is often not under the hood.
+- **Diesel, manual gearbox, 2WD**: other fluids, filters and jobs. Take out parts and steps that the vehicle doesn't have instead of leaving them unused.
+- **Unknown mileage**: `odometer: { miles: 120000, at: '...', about: true }` in `app/mine.js` accepts a lower first reading.
+
+# Reference
+
+## The model
+
+Units are mm in Python and 10 cm in the page. Axes: x to the vehicle's left (driver's side in the US), y up, z forward. 0,0,0 is the middle of the front axle on the ground. `dims.py` holds the fixed points: wheelbase, axle heights, engine position and tilt, pulleys.
+
+Every module fills a `P = Parts()`: `P.put('node_name', mesh, mesh, ...)`. Passenger-side copies come from `P.twin('node')` and are called `node_r`; the data only names the driver's side. `python3 chassis.py` and the others write preview pictures to /tmp.
+
+- `geo.py`: `rbox` box with round edges, `cyl`, `cone`, `ball`, `ring`, `lathe` (profile turned round an axis), `tube` along `bend` (corners) or `spline` (smooth), `plate` / `side` / `flat` / `front` (outline with thickness), `panel` (curved sheet metal: an outline laid on a surface function, edges folded back), `bolt`, `nut`, `socket_head`, `spring`, `bellows`, `clamp`, `worm_clamp`, `belt`, `pulley`, `text`. Methods: `.t` move, `.r` turn, `.mirror()`, `.of(material)`.
+- `sdf.py`: solid shapes for castings, melted together with `U(radius, ...)`, cut with `D(radius, body, ...)`, turned into a mesh with `skin(shape, resolution, triangles, material)`.
+- `mats.py`: materials. `pv.py`: quick pictures without a browser: `Shot(P, hide).pic(eye, at, out, size, fov)`.
+- `export.py`: which module goes into which 3D file (`FILES`). Bakes the shading of gaps into the vertices and writes `out/*.glb.txt` and `out/info.json`, the middle and size of every object, which the cameras use. Parts that come off or open belong in `OFF`, so that they leave no shadow behind.
+
+What worked:
+
+- Body panels, wheel faces and dashboards: `panel`, never `skin`. Castings, housings, covers: `skin`. Bolts, hoses, brackets: plain shapes.
+- Panels that meet share one surface function, or gaps and overlaps show.
+- Model what the steps touch in detail (plugs, clips, clamps, connectors), and everything else only as far as it helps to find the way.
+- Keep all 3D files together under about 16 MB as text, so that they load on a phone. The Tacoma has 406 objects in 10 MB.
+- No logos, emblems or brand lettering.
+
+## The data (`src/data/`)
+
+- `parts.mjs`: `P(id, name, 'nodes', what it does, { number, specs, axis, holds, on, ends, anchor })`. `axis` is the way out of the thread, needed for anything that turns. `anchor` is the point a label goes to, for groups like four bolts.
+- `procedures.mjs`: blocks of steps that several jobs share. `S(part, text, { tools, specs, view, motion, removes, fits, with, seeThrough, pose, label, keep, stuck })`.
+  - `view: V(part or [x,y,z], direction, distance, offset)` places the camera.
+  - `motion`: `off()` / `on()` for threads, `pull` / `fit` for sliding, `{ kind: 'swing', pivot, axis, deg }`, `loosen` / `tight` for a short turn. Positive degrees loosen.
+  - `removes` / `fits`: what is off or on the vehicle from then on. A step that names no `side` counts for both.
+  - `seeThrough`: what this step fades. Parts from 3D files that the job does not list in `files` fade by themselves when they are in the way. `keep` stops that for one part.
+  - `pose` holds a part somewhere else. A part that also moves in the same step must have got its pose in an earlier step.
+  - `stuck`: hints shown behind the "Stuck?" button.
+  - Step texts: one action, everyday words, under about 90 characters. Numbers go in `specs`. A tool with `?` at the end means that its size is not confirmed.
+- `rest.mjs`: the vehicle (`car`), camera areas, 3D files, safety notes, jobs, the menu, questions that find a fault (`checks`), choices such as factory or changed parts (`fitted`), and `service`, the plan of what is done how often.
+- `gen.mjs` turns these into the files the page reads.
+- `app/mine.js` is the owner's own record, read by the page directly. Names under `last` and `now` are those of `service.items`.
+
+## Checking
+
+`node test/steps.mjs /tmp/st job job` takes a picture of every step and `python3 test/sheet.py /tmp/st 20` puts them on sheets. Look at every sheet: a step is good when the part is large, lit and obviously the one the text means. All 280 pictures take about 8 minutes, so do it per job. `SKIP='raiseAll|lowerAll'` leaves out blocks that many jobs share.
+
+- `see.mjs` lists steps whose part is hidden or too small. `node test/find.mjs 'job#stepIndex' distance` prints the clearest camera directions for one.
+- `dots.mjs` lists steps whose label points beside its part, with a better point for `anchor`. A few pixels off are fine.
+- `click.mjs` taps buttons by what they say and complains about buttons that are missing or covered. `PLAN=/tmp/plan.mjs node test/click.mjs /tmp/c` runs your own plan (`export default async ({ g, tap, text, shot, say, has }) => { ... }`). `W`, `H`, `DARK=1` and `DESKTOP=1` set the screen: try 390 and 360 px wide, sideways (812 x 375), dark, and a desktop.
+- `account.mjs` tests that progress is kept in the person's account.
+- `cover.mjs ../app/cover.png` takes the picture for the artifact's card.
+
+Go through the page like a person once: start a job, finish it, enter a wrong and a right odometer, see the due list change, take a check to its end, open a part, hide it and bring it back.
+
+## Putting it on claude.ai
+
+The page runs from any web server. As a claude.ai artifact it also keeps finished jobs and the odometer in the person's Claude account. Claude publishes the files of `app/` with its artifact tools (`publish_files`, `index.html` at the top) and declares the capabilities `db` and `user` in the first call. `app/mine.js` belongs in a private artifact only: leave it out when the page is shared. Fonts come from Google Fonts, everything else from the page's own files.

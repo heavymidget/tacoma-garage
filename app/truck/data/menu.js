@@ -1,0 +1,1 @@
+export default [['Oils and fluids', ['oilChange', 'frontDiff', 'rearDiff', 'transferCase', 'transFluid', 'coolant', 'uJoints']], ['Steering', ['psLeak', 'psFluid']], ['Filters and belt', ['airFilter', 'cabinFilter', 'driveBelt']], ['Wheels', ['tireRotation', 'flatTire', 'raiseTruck']], ['Battery', ['battery']]];
