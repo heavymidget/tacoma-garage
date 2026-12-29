@@ -21,7 +21,7 @@ Then open http://localhost:8000. There is nothing to install or build. Finished 
 
 ## Make one for your truck
 
-1. Press **Use this template** at the top of this page, then **Create a new repository**.
+1. Press **Use this template** at the top of this page, then **Create a new repository**. If the button isn't there, fork the repo instead.
 2. Open the new repo in Claude Code, or connect it to a chat on claude.ai, and paste this with your truck filled in:
 
    ```
