@@ -25,7 +25,7 @@ const own = (await import('../mine.js').catch(() => null))?.default || {}, plan 
 export const service = { ...plan, odometer: own.odometer || null, items: Object.fromEntries(Object.entries(plan.items).map(([k, item]) => [k, { ...item, last: own.last?.[k], now: own.now?.[k] }])) };
 export const { colors } = data.circuits, { areas, first } = data.areas, { hood, together, isWiring } = data.groups, { bodyPanels } = data.sets;
 // paths of model files are written from the car's folder
-export const files = Object.fromEntries(Object.entries(data.areas.files).map(([k, f]) => [k, { ...f, model: shown.at + f.model, inside: data.inside.rigs[k] }]));
-// the view inside the engine and the transmission: { file: { name, of: parts that lead to it, from, open } }
+export const files = Object.fromEntries(Object.entries(data.areas.files).map(([k, f]) => [k, { ...f, model: f.model && shown.at + f.model, inside: data.inside.rigs[k] }]));
+// the view inside: a tab for each machine, { file: { name, of: parts that lead to it, from, open } }, or a tab with several of them in `units`
 export const inside = data.inside.default;
 export const pathsFile = shown.at + 'model/paths.json';

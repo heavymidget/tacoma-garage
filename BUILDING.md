@@ -56,7 +56,7 @@ What worked:
 - Body panels, wheel faces and dashboards: `panel`, never `skin`. Castings, housings, covers: `skin`. Bolts, hoses, brackets: plain shapes.
 - Panels that meet share one surface function, or gaps and overlaps show.
 - Model what the steps touch in detail (plugs, clips, clamps, connectors), and everything else only as far as it helps to find the way.
-- Keep all 3D files together under about 16 MB as text, so that they load on a phone. The Tacoma has 406 objects in 10 MB. The view inside has 8 MB more, which load only when somebody opens it.
+- Keep all 3D files together under about 16 MB as text, so that they load on a phone. The Tacoma has 406 objects in 10 MB. The view inside has 12 MB more in five files, each of which loads only when somebody opens it.
 - No logos, emblems or brand lettering.
 
 ## The data (`src/data/`)
@@ -76,13 +76,14 @@ What worked:
 
 ## The view inside
 
-The button "Look inside" opens the engine and the automatic transmission. To leave it out, make `export const parts = {}, files = {}, areas = {}, views = {};` the whole of `src/data/inside.mjs`, set `INSIDE = {}` in `export.py`, delete `app/truck/model/engineIn.glb.txt` and `transIn.glb.txt`, and run `gen.mjs`. The button is gone then.
+The button "Look inside" opens the engine, the automatic transmission, and the 4WD drivetrain: transfer case and both differentials. To leave it out, make `export const parts = {}, files = {}, areas = {}, views = {};` the whole of `src/data/inside.mjs`, set `INSIDE = {}` in `export.py`, delete the files in `app/truck/model/` whose names end in `In.glb.txt`, and run `gen.mjs`. The button is gone then. To leave out one of them, take its parts, file, area and view out of `inside.mjs` and its line out of `INSIDE`.
 
 How it works:
 
-- `engine_in.py` and `trans_in.py` make the shapes, in the engine's own space (`dims.py`). `P` holds what stays or turns as a whole, `KIT` shapes that are there several times, like pistons, valves and planet gears, and `RIG` how all of it moves. The housings are the outside ones of `engine.py` and `chassis.py`, made hollow.
-- `data/inside.mjs` holds names, texts and tabs. `twin` names the part outside that is the same thing, so that the search shows it once.
-- `app/js/inside.js` moves it. The kind `piston` fits row and V engines with four valves per cylinder and roller rockers: `cylinders` says where each one sits, where its crank pin stands and when it fires, `lean` how far a row leans outwards. The kind `planetary` fits automatics made of simple planetary sets: `sets` names the teeth and who turns with whom, `joins` what a clutch joins or a brake holds, `gears` what is closed in each gear. The speeds are worked out from that. A manual gearbox, a CVT or other valve gear needs code of its own there.
+- `engine_in.py`, `trans_in.py`, `transfer_in.py` and `axles_in.py` make the shapes, with the gears, splines and chains of `gears.py`. The first three work in the engine's own space (`dims.py`), each differential in one of its own. `P` holds what stays or turns as a whole, `KIT` shapes that are there several times, like pistons, valves and planet gears, and `RIG` how all of it moves. The housings are the outside ones of `engine.py` and `chassis.py`, made hollow.
+- `drive_in.py` has no shapes: the view of the whole drivetrain is made of copies of what is on the truck anyway (`copy`), with some of it always see-through (`ghost`).
+- `data/inside.mjs` holds names, texts and tabs. A tab is one machine, or several in `units`. `twin` names the part outside that is the same thing, so that the search shows it once.
+- `app/js/inside.js` moves it. The kind `piston` fits row and V engines with four valves per cylinder and roller rockers: `cylinders` says where each one sits, where its crank pin stands and when it fires, `lean` how far a row leans outwards. The kind `planetary` fits automatics made of simple planetary sets: `sets` names the teeth and who turns with whom, `joins` what a clutch joins or a brake holds, `gears` what is closed in each gear. The speeds are worked out from that. A manual gearbox, a CVT or other valve gear needs code of its own there. The kind `drive` (`app/js/drive.js`) is the drivetrain of a part-time 4WD truck: `turn` says what turns about which line and with which member, `slide` what a sleeve or fork does, `spiders` where the gears of a differential sit. `rates()` works out how fast every member turns, `drives()` where the drive goes. Teeth, wheelbase and the limits of the locker stand at the top of that file.
 - `RIG['cut']` lists what is cut open, by kind of metal. Each kind has its color in `FACES`. What is in `whole` is cut to the middle only and closes again when the housings are gone. A mesh that gets cut has to be closed, or the cut shows metal where there is none: `seal()` puts lids on openings.
 - `RIG['clear']` is the X-ray: layers of objects that turn see-through one after the other. `RIG['apart']` is the exploded view: how far every object goes, `[x, y, z, from, to]` in 10 cm and in places of the slider. What moves first gets the lower numbers. Shapes that are there several times go along the axes of their row of cylinders.
 - `RIG['flow']` holds what runs through the machine: lines of points that small darts follow (`app/js/flow.js`), such as air, oil or the drive. A line can be on only while a valve is open (`gate`) or in some gears (`on`), and `flat` lines lie in the plane of the cut. The words for the buttons are `flow` in `views`.
@@ -95,6 +96,8 @@ What is estimated in the Tacoma's:
 | | From a source | Estimated |
 |---|---|---|
 | Engine, 2GR-FKS | Bore, stroke, spacing and offset of the cylinders, firing order, compression, journals of crankshaft and camshafts, number of balance weights, rod length, length, size and lift of the valves, pitch and way of the chains, the exhaust manifold cast into the heads. From Toyota's "New Features" book for this engine (regulations.gov, NHTSA-2018-0067-12577), its service manual, and owners' forums for the rod and the manifold | Angle and timing of the valves, height of the pistons, teeth of the chain gears, rotors of the oil pump, place of injectors, fuel rails and exhaust openings, which webs carry the weights, everything inside the castings |
+| Transfer case, VF2CM | Low range of 2.57 to 1, the parts and their order, chain drive to the front, synchronizer for 4H but not for 4L. From Toyota's data and its repair manual | Teeth of the low range (53, 15 and 83 give 2.566), size and teeth of the chain, all shapes |
+| Differentials | 43 to 11 teeth, size of the ring gears, the disconnect in the front axle, the locker with a coil, a cam ring and a lock plate inside the rear differential. From Toyota's parts catalogs and data | Teeth of the side and spider gears, on which side the locker sits, all shapes |
 | Transmission, AC60F | Teeth of the three planetary sets, ratios, what closes in which gear, number of discs, sizes of drums and discs. From Gears Magazine (October 2020) and makers of rebuild parts | Teeth of the pump, blades of the converter, channels of the valve body, splines, everything inside the housings |
 
 ## Checking

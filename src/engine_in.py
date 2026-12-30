@@ -7,6 +7,7 @@ from geo import *
 from dims import *
 import sdf, engine as out, bay
 from engine import BANK, B, ends, ZF, Z0, ZR_, RAIL
+from gears import *
 
 P, KIT, RIG = Parts(), Parts(), {'at': [0, CY / 100, PZ / 100], 'tilt': TILT}
 def put(name, *ms): P.put(name, *[eng(q) for m in ms for q in (m if isinstance(m, (list, tuple)) else [m])])
@@ -17,7 +18,7 @@ def grow(a, t): return sdf.S(lambda p: a.f(p) - np.float32(t), a.lo - t, a.hi + 
 def half(at, n):                                                     # everything below a plane
     at, n = A(at).astype(np.float32), unit(A(n)).astype(np.float32); return sdf.S(lambda p: (p - at) @ n, A(-1e5, -1e5, -1e5), A(1e5, 1e5, 1e5))
 def onto(a, s, z): return (a if s > 0 else a.mir()).r((0, 0, 1), -30 * s).t(0, 0, z)          # a solid in a bank's own axes -> engine
-def disc(r, n=48): return Point(0, 0).buffer(r, n // 4)
+
 
 BANKS = (1, -1); FIRST = {1: CYL[2], -1: CYL[1]}; ROWS = (0, -PITCH, -2 * PITCH)          # +1: driver's bank with cylinders 2, 4, 6
 MAIN = [(CYL[1] + CYL[2]) / 2 + PITCH / 2 - PITCH * i for i in range(4)]                       # middles of the four main bearings
@@ -142,18 +143,6 @@ def sprocket(n, bore, w, mat='steel_dark', at=(0, 0, 0), start=0):
     r = pd(n) / 2; o = Point(0, 0).buffer(r + 2.9, 48).difference(unary_union([Point(r * math.cos(a), r * math.sin(a)).buffer(3.35, 3) for a in np.arange(n) * 2 * pi / n + math.radians(start)])); o = o.difference(disc(bore)); return plate(o, -w / 2, w / 2, 0, mat, at=at, crease=26, tol=.03)
 N_CR, N_ID, N_IN, N_2 = 18, 19, 36, 23
 def center(s, k): q = VALVE[k]['cam']; return Q(s, q[0], q[1], 0)
-
-
-def loop(pulleys):
-    """a chain's way round its sprockets, counterclockwise from the front: points every 2 mm or so. pulleys: x, y, r, side (+1 inside the loop)"""
-    n = len(pulleys); T = []
-    for i in range(n):
-        x0, y0, r0, s0 = pulleys[i]; x1, y1, r1, s1 = pulleys[(i + 1) % n]; d = A(x1 - x0, y1 - y0); L = np.linalg.norm(d); u = d / L; a = math.asin((s0 * r0 - s1 * r1) / L); m = A(u[1], -u[0]); q = m * math.cos(a) + u * math.sin(a); T.append((A(x0, y0) + q * s0 * r0, A(x1, y1) + q * s1 * r1))
-    pts = []
-    for i in range(n):
-        x, y, r, s = pulleys[i]; a, b = T[i - 1][1] - A(x, y), T[i][0] - A(x, y); t0, t1 = math.atan2(a[1], a[0]), math.atan2(b[1], b[0]); dt = (t1 - t0) % (2 * pi) if s > 0 else -((t0 - t1) % (2 * pi)); k = max(2, int(abs(dt) * r / 2.2))
-        pts += [(x + r * math.cos(t0 + dt * j / k), y + r * math.sin(t0 + dt * j / k)) for j in range(k + 1)]; p, q = T[i]; k = max(1, int(np.linalg.norm(q - p) / 9)); pts += [tuple(p + (q - p) * j / k) for j in range(1, k)]
-    p = np.array(pts); return p, np.linalg.norm(np.roll(p, -1, 0) - p, axis=1).sum(), T
 
 
 def timing():
@@ -309,25 +298,6 @@ def tray(m, t=1.8):
     for k in range(3): np.add.at(n, f[:, k], c)
     n = unit(n); V = np.concatenate([m.v, m.v - n * t]); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); have = {tuple(q) for q in e}; rim = np.array([q for q in e if (q[1], q[0]) not in have]); k = len(m.v)
     return M(V, np.concatenate([f, f[:, ::-1] + k, np.stack([rim[:, 1], rim[:, 0], rim[:, 0] + k], 1), np.stack([rim[:, 1], rim[:, 0] + k, rim[:, 1] + k], 1)]), m.mat, 36)
-
-
-def seal(P, RIG):
-    """what gets cut has to be closed, or the cut face shows where there is no metal: puts a lid on every opening"""
-    for n in {n for l in RIG['cut'].values() for n in l}:
-        for i, m in enumerate(P[n]):
-            v, f = weld(m.v, m.f, 2e-2); have, go = {}, {}
-            for a, b in np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).tolist(): have[a, b] = have.get((a, b), 0) + 1
-            for (a, b), k in have.items(): go.setdefault(b, []).extend([a] * max(0, k - have.get((b, a), 0)))          # edges that no other face shares, the other way round
-            lids = []
-            for a in list(go):
-                while go[a]:
-                    path = [a]
-                    while (b := go[path[-1]].pop()) != a:
-                        if b in path: k = path.index(b); lids += [(path[k], path[j], path[j + 1]) for j in range(k + 1, len(path) - 1)]; path = path[:k + 1]          # a loop within the loop
-                        else: path.append(b)
-                    lids += [(path[0], path[j], path[j + 1]) for j in range(1, len(path) - 1)]
-            if lids: P[n][i] = M(v, np.concatenate([f, np.array(lids)]), m.mat, m.crease)
-            elif len(v) < len(m.v): P[n][i] = M(v, f, m.mat, m.crease)
 
 
 def split(names):

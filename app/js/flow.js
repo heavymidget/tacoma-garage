@@ -12,11 +12,11 @@ function table(p, loop) {
   return { L, N, at };
 }
 
-// spec: { hue, size, gap, pace, lines: [{ p: points, loop, flat: points (distance from the shaft, along it) in the plane of the cut, hue, size }] }
+// spec: { hue, size, gap, pace, top: over everything instead of shining through faintly, lines: [{ p: points, loop, flat: points (distance from the shaft, along it) in the plane of the cut, hue, size }] }
 // rig: { on(line): 0 to 1, rate(line): turns of it for one turn of the main shaft, below 0 it runs the other way }
 export function stream(spec, rig) {
   const lines = spec.lines.flatMap(l => { const t = table(l.p, l.loop); return (l.flat ? [1, -1] : [0]).map(side => ({ ...t, l, side, n: Math.max(1, Math.round(t.L / spec.gap)), run: 0, was: -1 })); }), total = lines.reduce((a, l) => a + l.n, 0);
-  const paint = more => new THREE.MeshBasicMaterial({ toneMapped: false, ...more }), near = new THREE.InstancedMesh(dart, paint(), total), far = new THREE.InstancedMesh(dart, paint({ transparent: true, opacity: .3, depthTest: false, depthWrite: false }), total), hue = new THREE.Color();
+  const paint = more => new THREE.MeshBasicMaterial({ toneMapped: false, ...more }), near = new THREE.InstancedMesh(dart, paint(), total), far = new THREE.InstancedMesh(dart, paint({ transparent: true, opacity: spec.top ? .92 : .3, depthTest: false, depthWrite: false }), total), hue = new THREE.Color();
   let i = 0; for (const l of lines) { hue.setHex(l.l.hue ?? spec.hue); for (let k = 0; k < l.n; k++) near.setColorAt(i++, hue); }
   far.instanceMatrix = near.instanceMatrix; far.instanceColor = near.instanceColor; far.renderOrder = 7; // what lies behind metal shines through faintly
   const group = new THREE.Group(); group.add(near, far); for (const m of [near, far]) { m.frustumCulled = false; m.raycast = () => {}; }

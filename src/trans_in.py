@@ -5,43 +5,12 @@ P holds parts that turn as a whole, KIT the planet gears, RIG what turns with wh
 from geo import *
 from dims import *
 import sdf, chassis as out, engine_in
-from engine_in import disc, tray, seal
+from engine_in import tray
+from gears import *
 from chassis import ZB, ZT0, ZT1
 
 P, KIT, RIG = Parts(), Parts(), {'at': [0, CY / 100, PZ / 100], 'tilt': TILT}
 def put(name, *ms): P.put(name, *[eng(q) for m in ms for q in (m if isinstance(m, (list, tuple)) else [m])])
-Z_ = (0, 0, 1)
-def turn(prof, n=56, mat='drum', crease=35): return lathe(prof + [prof[0]], (0, 0, 0), Z_, n, mat, crease)          # closed outline (r, z) turned round the shaft
-def ring_(r0, r1, z0, z1, mat='drum', n=56, b=.6): return turn([(r0, z0), (r1 - b, z0), (r1, z0 + b), (r1, z1 - b), (r1 - b, z1), (r0, z1)], n, mat)
-
-
-# ------------------------------------------------------------------ toothed shapes
-def wave(r, d, n, w=.5, start=0):
-    """outline of a circle with n flat teeth, d high outwards (or inwards if d < 0). w: share of the pitch that a tooth takes"""
-    o = []
-    for i in range(n):
-        for f, h in ((-.5 * w - .06, 0), (-.5 * w + .06, 1), (.5 * w - .06, 1), (.5 * w + .06, 0)): t = 2 * pi * (i + f) / n + math.radians(start); o.append(((r + d * h) * math.cos(t), (r + d * h) * math.sin(t)))
-    return Polygon(o)
-def drum(r, t, d, n, z0, z1, mat='drum'):
-    """a pressed drum wall with folds that carry the plates: inside r, wall t, folds d deep"""
-    return plate(wave(r + t, d, n).difference(wave(r, d, n)), min(z0, z1), max(z0, z1), .5, mat, tol=0, crease=28)
-INV = lambda a: math.tan(a) - a
-def tooth(N, m, internal=False, lash=.02):
-    """one tooth from the root on one side to the root on the other: angle and radius. Involute flanks, 20 degrees"""
-    rp = N * m / 2; rb = rp * math.cos(math.radians(20)); lo, hi = (rp - 1.25 * m, rp + m) if not internal else (rp - m, rp + 1.25 * m); half_ = pi / 2 / N * (1 - lash if not internal else 1 + lash)
-    def t(r): r_ = max(r, rb); return half_ + INV(math.radians(20)) - INV(math.acos(rb / r_))
-    rr = [lo, rp - .5 * m, rp, rp + .5 * m, hi]; return [(-t(r), r) for r in rr] + [(t(r), r) for r in rr[::-1]]
-def cog(N, m, z0, z1, hand=0, internal=False, inner=None, outer=None, start=0, mat='gear', slices=3):
-    """gear round the shaft. hand: helix, + or -. inner / outer: outline inside or outside of the toothed ring. start: angle of the middle of a tooth (of a gap for a ring gear)"""
-    pts = [(i * 2 * pi / N + a + math.radians(start), r) for i in range(N) for a, r in tooth(N, m, internal)]; edge = lambda tw: np.array([(r * math.cos(a + tw), r * math.sin(a + tw)) for a, r in pts]); other = np.array((inner or outer).exterior.coords)[:-1]; rp = N * m / 2; z = np.linspace(z0, z1, slices); tw = hand * math.tan(math.radians(18)) / rp * (z - (z0 + z1) / 2)
-    k, j = len(pts), len(other); V = np.concatenate([np.column_stack([edge(t), np.full(k, h)]) for t, h in zip(tw, z)] + [np.column_stack([other, np.full(j, h)]) for h in (z0, z1)]); F = []
-    i = np.arange(k); q = (i + 1) % k
-    for s in range(slices - 1): F += [np.stack([i + s * k, q + s * k, q + s * k + k], 1), np.stack([i + s * k, q + s * k + k, i + s * k + k], 1)]
-    if internal: F = [f[:, ::-1] for f in F]
-    i = np.arange(j); q = (i + 1) % j; o = slices * k; f = [np.stack([i + o, q + o, q + o + j], 1), np.stack([i + o, q + o + j, i + o + j], 1)]; ccw = Polygon(other).exterior.is_ccw; f = f if (ccw == internal) else [x[:, ::-1] for x in f]; F += f
-    for h, base, ob, up in ((0, 0, o, False), (1, (slices - 1) * k, o + j, True)):
-        e = edge(tw[0] if not h else tw[-1]); rings = [e, other] if not internal else [other, e]; idx = np.concatenate([np.arange(k) + base, np.arange(j) + ob] if not internal else [np.arange(j) + ob, np.arange(k) + base]); f = idx[tri2d(rings)]; F.append(f if up else f[:, ::-1])
-    return M(V, np.concatenate(F), mat, 32)
 
 
 # ------------------------------------------------------------------ the three planetary sets: teeth, module, where they lie. hand: which way the sun's teeth lean
@@ -138,8 +107,6 @@ def converter():
     for i in range(10): a = 2 * pi * i / 10; u, v = A(math.cos(a), math.sin(a), 0), A(-math.sin(a), math.cos(a), 0); put('tr_lockup', spring(u * 82 - v * 17 + A(0, 0, -637), u * 82 + v * 17 + A(0, 0, -637), 5, 1.1, 6, 6, 12, 'steel_dark'))
     put('tr_lockup', turn([(17.7, -642), (90, -642), (90, -643.2), (17.7, -643.2)][::-1], 72, 'steel_dark'))
     P['tr_flexplate'] = [m.copy() for m in engine_in.P['in_flexplate']]
-def poly_ccw(p): return Polygon(p).exterior.is_ccw
-def vol(m): v = m.v - m.mid; return np.einsum('ij,ij->i', v[m.f[:, 0]], np.cross(v[m.f[:, 1]], v[m.f[:, 2]])).sum()
 
 
 # ------------------------------------------------------------------ oil pump: a gear in a gear, driven by the converter's hub

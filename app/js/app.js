@@ -1,6 +1,6 @@
 import { car, service, hood, parts, procedures, jobs, menu, checks, safety, toolbox, places, circuits, colors, areas, files, first, pathsFile, inside } from './car.js';
 import { createViewer } from './viewer.js';
-import { insidePages, kinds } from './insides.js';
+import { insidePages, kinds, leads } from './insides.js';
 import { store, savedIn, connect } from './saved.js';
 
 const $ = id => document.getElementById(id);
@@ -414,7 +414,7 @@ function openPart(id, point) {
   const runs = browsing() || live.mode === 'circuit' ? Object.keys(circuits).filter(c => stopsOf(circuits[c]).some(s => partAt(s.node) === id)) : [];
   const shut = el('button', { id: 'shut', on: closePart, title: 'Close (Esc)' }); shut.setAttribute('aria-label', 'Close details');
   shut.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3"/></svg>');
-  const into = insides.find(k => inside[k].of.includes(id)); if (live.kind) view?.pause(true); // what is read about stands still
+  const into = leads(id); if (live.kind) view?.pause(true); // what is read about stands still
   unpeek(); document.body.dataset.part = id; $('tag').textContent = p.name;
   sheet.replaceChildren(...[el('div', { id: 'part' }, el('h2', { textContent: p.name }), shut), p.does && el('p', { id: 'does', textContent: p.does }), into && (browsing() || live.mode === 'job') && el('button', { className: 'into', textContent: 'Look inside', on: () => openInside(into) }), jobBlock(work), partSpecs(id, near),
     el('div', { id: 'peelPart' }, withKey('H', { id: 'hide', textContent: 'Hide', on: hidePart }), withKey('I', { id: 'isolate', textContent: 'Isolate', on: isolatePart }), withKey('F', { id: 'zoom', textContent: 'Zoom', on: zoomPart })),
@@ -600,7 +600,7 @@ function guide(id, at) {
   live = { mode: 'guide', job: id, next, back }; view?.enter(area, using(job, area), job.shows, s.side); when(needs(job, area, s), areas[area].name, () => { view.show(follow(s), offCar(steps, at, before, root(id)), areas[area].view, held(steps, at, before), atRest(root(id))); bodyButtons(); });
 }
 
-const bodyButtons = () => { $('hood').hidden = !view?.hasHood(); $('body').hidden = !view?.hasBody(); $('inside').hidden = !view || !insides.length || !browsing(); $('tour').hidden = !view || live.mode !== 'inside' || !inside[live.kind]?.tour; $('namesOn').hidden = !inner.exploded(); press($('namesOn'), inner.names()); if (!view) return; $('hood').textContent = `${view.raised() ? 'Close' : 'Open'} ${lids}`; $('body').textContent = view.stripped() ? 'Show body' : 'Hide body'; };
+const bodyButtons = () => { $('hood').hidden = !view?.hasHood(); $('body').hidden = !view?.hasBody(); $('inside').hidden = !view || !insides.length || !browsing(); $('tour').hidden = !view || live.mode !== 'inside' || !inner.tours(); $('namesOn').hidden = !inner.exploded(); press($('namesOn'), inner.names()); if (!view) return; $('hood').textContent = `${view.raised() ? 'Close' : 'Open'} ${lids}`; $('body').textContent = view.stripped() ? 'Show body' : 'Hide body'; };
 $('hood').onclick = () => { view.raiseHood(!view.raised()); bodyButtons(); };
 $('inside').onclick = () => openInside(insides[0]); $('tour').onclick = () => inner.tour(live.kind); $('namesOn').onclick = () => { inner.names(!inner.names()); bodyButtons(); }; $('undo').onclick = () => view.undo(); $('showAll').onclick = () => view.showAll();
 $('body').onclick = () => { view.stripBody(!view.stripped()); bodyButtons(); const id = document.body.dataset.part; if (id && view.stripped() && view.inBody(id)) closePart(); };

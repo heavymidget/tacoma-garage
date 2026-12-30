@@ -2,12 +2,13 @@
 // the housings are cut open towards the camera, and everything can be taken apart. The numbers come from the car's data/inside.js, the shapes from its model files.
 import { THREE } from './scene.js';
 import { stream } from './flow.js';
+import { drive } from './drive.js';
 
 const RAD = Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, none = () => {};
 const basis = (m, x, y, p) => m.set(x[0], y[0], 0, p[0], x[1], y[1], 0, p[1], 0, 0, x[2] ?? x[0] * y[1] - x[1] * y[0] > 0 ? 1 : -1, p[2], 0, 0, 0, 1); // axes x and y lie across the crankshaft
 
-// ---- the frame of engine and transmission in the car: their shaft leans back a little
-function frameOf(rig) { const g = new THREE.Group(); g.position.fromArray(rig.at); g.rotation.x = -rig.tilt * RAD; g.updateMatrix(); return g.matrix.clone(); }
+// ---- the frame of each machine in the car: the shaft of engine and transmission leans back a little. roll: turned round that shaft, so that a cut can go through two shafts at once
+function frameOf(rig) { const g = new THREE.Group(); g.position.fromArray(rig.at); g.rotation.set(-rig.tilt * RAD, 0, (rig.roll || 0) * RAD); g.updateMatrix(); return g.matrix.clone(); }
 
 export function prepare(rig, g) {
   const F = frameOf(rig), back = F.clone().invert(), take = n => { const o = g.children.find(c => c.name === n); if (o) g.remove(o); return o; };
@@ -21,7 +22,7 @@ export function prepare(rig, g) {
   const spin = (t, a) => { M.makeTranslation(t.x, t.y, 0).multiply(R.makeRotationZ(-a * RAD)).multiply(T.makeTranslation(-t.x, -t.y, 0)).premultiply(F).multiply(back).multiply(t.home); M.decompose(t.o.position, t.o.quaternion, t.o.scale); };
   const self = { rig, F, back, copies, group, take, held, turning, spin, extra: new THREE.Group(), chains: chainsOf(rig, g, take, group) };
   self.extra.name = ''; F.decompose(self.extra.position, self.extra.quaternion, self.extra.scale);
-  Object.assign(self, rig.kind === 'piston' ? piston(rig, self) : planetary(rig, self));
+  Object.assign(self, { piston, planetary, drive }[rig.kind](rig, self));
   const apart = takeApart(rig, self, g, kits, movers), move = self.pose; let last = 0, flow = null; const across = new THREE.Vector3(0, 1, 0), streams = {};
   self.pose = (a, dt = 0) => { move(a, dt); apart.place(); flow?.move(a - last, dt, across); last = a; };
   Object.assign(self, { gone: apart.gone, apart(k) { apart.k = k; if (self.inner) self.inner.visible = k < .02; if (flow) flow.group.visible = k < .02; },

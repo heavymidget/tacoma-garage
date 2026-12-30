@@ -129,15 +129,17 @@ FF, FFN = FD + A(74, 44, -70), unit(A(.86, .22, -.46)); FDR, FDN = FD + A(58, -1
 PIN = A(112, 396, -300); TFO = E(171, -144, -1331)
 
 
-def front_axle():
+def solid_front_diff():                              # the castings from the outside. axles_in.py hollows them out
     x, y, z = FD
     dome = sdf.cyl((x - 62, y, z), (x + 70, y, z), 114, 42); neck = sdf.cone((x + 40, y, z), (x + 108, y, z), 74, 53); nose = sdf.cone((PIN[0], y + 3, z - 40), (PIN[0], PIN[1], PIN[2] + 34), 84, 46); belly = sdf.box((x + 8, y - 84, z - 26), (104, 58, 120), 22)
     a = sdf.U(20, dome, neck, nose, belly); rib = [sdf.box((x + 30, y + 86, z - 60), (9, 60, 170), 3), sdf.box((PIN[0], y - 46, z - 150), (9, 60, 150), 3), sdf.box((PIN[0] + 44, y, z - 150), (60, 9, 150), 3)]; a = sdf.U(9, a, *rib, sdf.cyl(FF - FFN * 34, FF + FFN * 1, 21, 3), sdf.cyl(FDR - FDN * 34, FDR + FDN * 1, 24, 3), sdf.cyl((x + 62, y - 52, z + 60), (x + 82, y - 52, z + 60), 17, 3), sdf.cyl((x + 62, y - 22, z + 88), (x + 82, y - 22, z + 88), 17, 3), sdf.cyl((x + 62, y - 82, z + 34), (x + 82, y - 82, z + 34), 17, 3))
-    ring_ = [sdf.cyl((x - 72, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), (x - 46, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), 12, 2) for t in range(0, 360, 36)]; a = sdf.U(8, a, sdf.cyl((x - 72, y, z), (x - 47, y, z), 126, 3), *ring_)
-    P.put('front_diff', sdf.skin(a, 4, 16000, 'cast_iron', 44), *[bolt((x - 46, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), (1, 0, 0), 12, mat='steel_dark') for t in range(0, 360, 36)])
+    ring_ = [sdf.cyl((x - 72, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), (x - 46, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), 12, 2) for t in range(0, 360, 36)]; return sdf.U(8, a, sdf.cyl((x - 72, y, z), (x - 47, y, z), 126, 3), *ring_)
+def solid_front_tube(): x, y, z = FD; return sdf.U(14, sdf.cone((x - 74, y, z), (x - 150, y, z), 112, 46), sdf.cyl((x - 150, y, z), (-268, y, z), 42, 4), sdf.cyl((-262, y, z), (-300, y, z), 56, 5), sdf.cyl((-70, y, z), (-120, y, z), 56, 6), sdf.box((-92, y - 6, z + 58), (76, 74, 54), 10), sdf.cyl((x - 80, y, z), (x - 72, y, z), 126, 3), *[sdf.box((-190, y - 34, z + 20), (76, 40, 60), 9)])
+def front_axle():
+    x, y, z = FD
+    P.put('front_diff', sdf.skin(solid_front_diff(), 4, 16000, 'cast_iron', 44), *[bolt((x - 46, y + 126 * math.sin(math.radians(t)), z + 126 * math.cos(math.radians(t))), (1, 0, 0), 12, mat='steel_dark') for t in range(0, 360, 36)])
     # tube to the passenger's side with the motor that joins the axle
-    t = sdf.U(14, sdf.cone((x - 74, y, z), (x - 150, y, z), 112, 46), sdf.cyl((x - 150, y, z), (-268, y, z), 42, 4), sdf.cyl((-262, y, z), (-300, y, z), 56, 5), sdf.cyl((-70, y, z), (-120, y, z), 56, 6), sdf.box((-92, y - 6, z + 58), (76, 74, 54), 10), sdf.cyl((x - 80, y, z), (x - 72, y, z), 126, 3), *[sdf.box((-190, y - 34, z + 20), (76, 40, 60), 9)])
-    P.put('front_diff_tube', sdf.skin(t, 4, 9000, 'cast_alu2', 42)); act = sdf.U(6, sdf.box((-96, y - 6, z + 108), (92, 84, 42), 10), sdf.cyl((-112, y + 6, z + 120), (-112, y + 6, z + 142), 32, 5), sdf.box((-40, y + 18, z + 106), (36, 26, 26), 6)); P.put('front_axle_actuator', sdf.skin(act, 3.4, 3600, 'black_plastic', 42), *[bolt((-96 + a, y - 6 + b, z + 129), (0, 0, 1), 10) for a, b in ((-38, 34), (38, 34), (-38, -34), (38, -34))], tube(bend([(-22, y + 18, z + 106), (10, y + 22, z + 100), (20, y + 90, z + 60), (-40, y + 150, z + 10)], 24), 6, 8, 'rubber'))
+    P.put('front_diff_tube', sdf.skin(solid_front_tube(), 4, 9000, 'cast_alu2', 42)); act = sdf.U(6, sdf.box((-96, y - 6, z + 108), (92, 84, 42), 10), sdf.cyl((-112, y + 6, z + 120), (-112, y + 6, z + 142), 32, 5), sdf.box((-40, y + 18, z + 106), (36, 26, 26), 6)); P.put('front_axle_actuator', sdf.skin(act, 3.4, 3600, 'black_plastic', 42), *[bolt((-96 + a, y - 6 + b, z + 129), (0, 0, 1), 10) for a, b in ((-38, 34), (38, 34), (-38, -34), (38, -34))], tube(bend([(-22, y + 18, z + 106), (10, y + 22, z + 100), (20, y + 90, z + 60), (-40, y + 150, z + 10)], 24), 6, 8, 'rubber'))
     # plugs with their gaskets
     P.put('front_diff_fill', socket_head(FF + FFN * 1.9, FFN, 32, 10, 6, 14, 'zinc', 22)); P.put('front_diff_fill_gasket', lathe([(11.4, 0), (16.5, 0), (16.5, 1.8), (11.4, 1.8), (11.4, 0)], FF + FFN * .2, FFN, 32, 'alu'))
     P.put('front_diff_drain', socket_head(FDR + FDN * 1.9, FDN, 36, 10, 7, 13, 'zinc', 24), cyl(FDR - FDN * 11, FDR - FDN * 16, 7, 1, 16, 'dark')); P.put('front_diff_drain_gasket', lathe([(12.4, 0), (18.5, 0), (18.5, 1.8), (12.4, 1.8), (12.4, 0)], FDR + FDN * .2, FDN, 32, 'copper'))
@@ -233,13 +235,15 @@ def transmission():
 
 
 FO = A(171, -144, 0)   # the front output next to the main shaft
-def transfer():
+def solid_transfer():                                # the case from the outside, and where its bolts and plugs sit
     z0, z1 = ZX0, ZX1; o = (0, 0); q_ = (FO[0], FO[1])
     fr = sdf.U(16, sdf.slab(o, q_, 112, 82, z0 - 124, z0 - 34, 14), sdf.cyl((0, 0, z0 - 40), (0, 0, z0), 120, 8), sdf.cyl((FO[0], FO[1], z0 - 60), (FO[0], FO[1], z0 - 10), 50, 6), sdf.slab(o, q_, 60, 56, z0 - 60, z0 - 16, 14))
     rear = sdf.U(12, sdf.slab(o, q_, 108, 82, z0 - 166, z0 - 122, 12), sdf.cone((0, 0, z0 - 150), (0, 0, z1 + 12), 92, 58), sdf.cyl((FO[0], FO[1], z0 - 150), (FO[0], FO[1], z0 - 186), 44, 6)); flange = sdf.slab(o, q_, 121, 95, z0 - 128, z0 - 118, 1.5)
     ff, dd = A(14, -104, z0 - 178), A(FO[0], FO[1] - 62, z0 - 178); u = unit(A(FO[0], FO[1], 0)); w = A(-u[1], u[0], 0); L = 224; bp = [A(math.cos(t), math.sin(t), 0) * 119 for t in np.radians(np.arange(60, 230, 28))] + [FO + A(math.cos(t), math.sin(t), 0) * 93 for t in np.radians(np.arange(-110, 50, 32))] + [A(0, 0, 0) + w * 112 + u * L * k for k in (.32, .68)] + [w * -112 + u * L * k for k in (.32, .68)]
     ribs = [sdf.box(A(math.cos(t), math.sin(t), 0) * 88 + A(0, 0, z0 - 166), (52, 7, 30), 2, rot((0, 0, 1), math.degrees(t))) for t in np.radians(np.arange(-20, 220, 24))] + [sdf.box(FO + A(math.cos(t), math.sin(t), 0) * 66 + A(0, 0, z0 - 168), (40, 6, 26), 2, rot((0, 0, 1), math.degrees(t))) for t in np.radians(np.arange(-160, 60, 24))]
-    s = sdf.U(6, sdf.U(5, fr, rear, flange), *ribs, *[sdf.cyl(b + A(0, 0, z0 - 134), b + A(0, 0, z0 - 104), 13, 2) for b in bp], sdf.cyl(ff + A(0, 0, 40), ff, 23, 3), sdf.cyl(dd + A(0, 0, 40), dd, 23, 3), sdf.box((-20, 96, z0 - 60), (120, 50, 90), 10))
+    return ff, dd, bp, sdf.U(6, sdf.U(5, fr, rear, flange), *ribs, *[sdf.cyl(b + A(0, 0, z0 - 134), b + A(0, 0, z0 - 104), 13, 2) for b in bp], sdf.cyl(ff + A(0, 0, 40), ff, 23, 3), sdf.cyl(dd + A(0, 0, 40), dd, 23, 3), sdf.box((-20, 96, z0 - 60), (120, 50, 90), 10))
+def transfer():
+    z0, z1 = ZX0, ZX1; ff, dd, bp, s = solid_transfer()
     put_eng('transfer_case', sdf.skin(s, 4.6, 30000, 'cast_alu', 44), *[bolt(b + A(0, 0, z0 - 134), (0, 0, -1), 14) for b in bp], lathe([(0, 0), (22, 0), (22, 8), (12, 10), (12, 20), (0, 20)], (-40, 120, z0 - 60), (0, 1, 0), 24, 'steel'))
     n = A(0, 0, -1); put_eng('transfer_fill', bolt(ff + n * 1.8, n, 24, 10, True, 14, 18)); put_eng('transfer_fill_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], ff, n, 28, 'alu')); put_eng('transfer_drain', bolt(dd + n * 1.8, n, 24, 10, True, 14, 18)); put_eng('transfer_drain_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], dd, n, 28, 'alu'))
     # motor that changes the range
@@ -264,13 +268,21 @@ def rear_driveshaft():
 
 # ------------------------------------------------------------- rear axle with the locking differential
 RF, RFN = RD + A(-92, 26, -132), unit(A(-.16, 0, -1)); RDR, RDN = RD + A(-86, -142, -28), unit(A(-.16, -1, -.12))
-def rear_axle():
+def solid_rear_axle():
     x, y, z = RD; ban = sdf.U(30, sdf.cyl((x, y, z + 58), (x, y, z - 60), 168, 34), sdf.ball((x + 14, y, z - 44), 138, (1, 1, .82))); arm = [sdf.U(40, sdf.cone((s * 90, y, z), (s * 330, y, z), 96, 42), sdf.cyl((s * 320, y, z), (s * 690, y, z), 41, 2)) for s in (1, -1)]
-    a = sdf.U(34, ban, *arm); a = sdf.U(8, a, sdf.torus((x, y, z - 34), 163, 6, (0, 0, 1)), sdf.cyl(RF - RFN * 30, RF, 25, 3), sdf.cyl(RDR - RDN * 30, RDR, 25, 3)); P.put('rear_axle', sdf.skin(a, 5, 20000, 'iron_dark', 44)); weld_ = [bar((s * 300, y, z - 43), (s * 640, y, z - 43), 5, 6, 2, 'iron_dark') for s in (1, -1)]; P.put('rear_axle', *weld_)
+    a = sdf.U(34, ban, *arm); return sdf.U(8, a, sdf.torus((x, y, z - 34), 163, 6, (0, 0, 1)), sdf.cyl(RF - RFN * 30, RF, 25, 3), sdf.cyl(RDR - RDN * 30, RDR, 25, 3))
+LOCK = [(RD + A(-66, 70, 104), RD + A(-92, 108, 112)), (RD + A(-28, 88, 104), RD + A(-38, 128, 112))]          # bosses for the locker's switch and for the plug of its coil
+def solid_rear_carrier():
+    x, y, z = RD
+    c = sdf.U(20, sdf.cyl((x, y, z + 58), (x, y, z + 78), 158, 4), sdf.cone((x, y, z + 70), (x, y + 2, z + 190), 122, 62), sdf.cone((x, y + 2, z + 170), (x, y + 4, z + 272), 66, 48)); ribs = [sdf.box((x, y, z + 150), (8, 230, 150), 3, rot((0, 0, 1), t)) for t in (0, 45, 90, 135)]
+    return sdf.U(9, c, *[sdf.I(0, r, sdf.cone((x, y, z + 60), (x, y, z + 262), 150, 66)) for r in ribs], *[sdf.cyl(p, q, r, 2) for (p, q), r in zip(LOCK, (16, 18))])
+def rear_axle():
+    x, y, z = RD; P.put('rear_axle', sdf.skin(solid_rear_axle(), 5, 20000, 'iron_dark', 44)); weld_ = [bar((s * 300, y, z - 43), (s * 640, y, z - 43), 5, 6, 2, 'iron_dark') for s in (1, -1)]; P.put('rear_axle', *weld_)
     # third member: the carrier with the pinion, the locker's motor on its driver's side
-    c = sdf.U(20, sdf.cyl((x, y, z + 58), (x, y, z + 78), 158, 4), sdf.cone((x, y, z + 70), (x, y + 2, z + 190), 122, 62), sdf.cone((x, y + 2, z + 170), (x, y + 4, z + 272), 66, 48)); ribs = [sdf.box((x, y, z + 150), (8, 230, 150), 3, rot((0, 0, 1), t)) for t in (0, 45, 90, 135)]; bp = [A(x + 146 * math.cos(t), y + 146 * math.sin(t), z + 78) for t in np.radians(np.arange(18, 378, 36))]
-    c = sdf.U(9, c, *[sdf.I(0, r, sdf.cone((x, y, z + 60), (x, y, z + 262), 150, 66)) for r in ribs], sdf.cyl((x + 70, y + 40, z + 120), (x + 142, y + 40, z + 120), 40, 6)); P.put('rear_diff_carrier', sdf.skin(c, 4.4, 15000, 'cast_iron', 44), *[nut(b, (0, 0, 1), 14, 10, 9, 6) for b in bp]); P.put('rear_diff_flange', lathe([(0, 0), (38, 0), (38, 14), (56, 20), (56, 32), (0, 32)], (x, y + 4, z + 268), (0, 0, 1), 36, 'steel_dark'))
-    a = sdf.U(8, sdf.cyl((x + 138, y + 40, z + 120), (x + 202, y + 40, z + 120), 37, 7), sdf.box((x + 160, y + 8, z + 138), (50, 60, 60), 9)); P.put('rear_locker_motor', sdf.skin(a, 3.6, 3600, 'cast_alu2', 42), rbox((x + 176, y + 84, z + 124), (28, 26, 30), 5, 2, 'black_plastic'), tube(spline([(x + 176, y + 96, z + 124), (x + 172, y + 180, z + 110), (x + 230, y + 250, z + 200), (x + 330, y + 270, z + 320)], 8), 7, 10, 'rubber'))
+    bp = [A(x + 146 * math.cos(t), y + 146 * math.sin(t), z + 78) for t in np.radians(np.arange(18, 378, 36))]; P.put('rear_diff_carrier', sdf.skin(solid_rear_carrier(), 4.4, 15000, 'cast_iron', 44), *[nut(b, (0, 0, 1), 14, 10, 9, 6) for b in bp]); P.put('rear_diff_flange', lathe([(0, 0), (38, 0), (38, 14), (56, 20), (56, 32), (0, 32)], (x, y + 4, z + 268), (0, 0, 1), 36, 'steel_dark'))
+    # the locker sits inside the differential (axles_in.py). Outside there are only the switch for the light in the dash and the plug of its coil, both on one harness
+    (a, b), (c, d) = LOCK; u, v = unit(b - a), unit(d - c); P.put('rear_locker_wiring', bolt(b, u, 22, 9, False, 8, 14, 'zinc'), cyl(b + u * 9, b + u * 26, 9, 1.5, 18, 'black_plastic'), rbox(b + u * 34, (20, 16, 18), 3, 1, 'connector', frame(u)), rbox(d + v * 9, (30, 24, 18), 4, 1, 'black_plastic', frame(v)), rbox(d + v * 24, (24, 18, 16), 3, 1, 'connector', frame(v)),
+          tube(spline([d + v * 30, d + v * 52, (x + 10, y + 190, z + 150), (x + 60, y + 214, z + 190), (x + 80, y + 250, z + 250)], 8), 6, 10, 'rubber'), tube(spline([b + u * 42, b + u * 60, (x - 40, y + 196, z + 140), (x + 10, y + 194, z + 152)], 8), 4, 8, 'rubber'))
     P.put('rear_diff_fill', bolt(RF + RFN * 1.8, RFN, 24, 10, True, 14, 18)); P.put('rear_diff_fill_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], RF, RFN, 28, 'alu')); P.put('rear_diff_drain', bolt(RDR + RDN * 1.8, RDN, 24, 10, True, 14, 18)); P.put('rear_diff_drain_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], RDR, RDN, 28, 'alu'))
     P.put('rear_axle_breather', lathe([(0, 0), (8, 0), (8, 10), (12, 11), (12, 20), (6, 24), (0, 24)], (x + 210, y + 62, z), (0, 1, 0), 18, 'steel'), tube(spline([(x + 210, y + 84, z), (x + 220, y + 200, z + 20), (x + 330, y + 300, z + 60)], 8), 5, 8, 'rubber'))
     # brake pipes along the axle

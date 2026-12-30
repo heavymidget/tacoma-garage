@@ -225,7 +225,7 @@ P('rearDriveshaftNuts', 'Rear driveshaft nuts', 'rear_driveshaft_nuts', 'Hold th
 P('rearAxle', 'Rear axle', 'rear_axle', 'Carries the rear of the truck and holds the differential and its oil.', { on: ['leafSpring'], specs: [q('Oil', '75W-85 GL-5'), q('Amount', 'About 4.2 qt (4.0 L), long bed with locker'), q('Level', 'Up to 5 mm below the fill hole')] });
 P('rearDiffCarrier', 'Rear differential', 'rear_diff_carrier', 'Splits the drive between the rear wheels. The round housing around it is the rear jacking point.', { on: ['rearAxle'], specs: [q('Type', 'BD22AN with electric locker')] });
 P('rearDiffFlange', 'Rear differential flange', 'rear_diff_flange', 'The rear driveshaft bolts to it.', { on: ['rearDiffCarrier'] });
-P('rearLockerMotor', 'Rear locker motor', 'rear_locker_motor', 'Locks both rear wheels together when you press RR DIFF LOCK.', { on: ['rearDiffCarrier'] });
+P('rearLockerWiring', 'Rear locker wiring', 'rear_locker_wiring', 'The locker itself sits inside the differential. From outside you see only the plug of its coil and the switch for the light in the dash.', { on: ['rearDiffCarrier'] });
 P('rearDiffFill', 'Rear differential fill plug', 'rear_diff_fill', 'The plug on the back. Oil goes in here, and it sets the level. Always open it first.', { axis: [-.158, 0, -.987], on: ['rearAxle'], specs: [q('Torque', '36 ft-lb (49 N·m)'), q('Head', '24 mm')] });
 P('rearDiffFillGasket', 'Fill plug gasket', 'rear_diff_fill_gasket', 'Use a new one each time.', { number: '12157-10010', on: ['rearAxle'] });
 P('rearDiffDrain', 'Rear differential drain plug', 'rear_diff_drain', 'The plug at the bottom, toward the passenger’s side.', { axis: [-.157, -.98, -.118], on: ['rearAxle'], specs: [q('Torque', '36 ft-lb (49 N·m)'), q('Head', '24 mm')] });

@@ -1,4 +1,4 @@
-// What is inside the engine and the transmission. I(id, name, objects, what it does, { specs, on, holds, around, twin })
+// What is inside the engine, the transmission and the drivetrain. I(id, name, objects, what it does, { specs, on, holds, around, twin })
 // twin: the part outside that is the same thing, so that the search shows it once
 export const parts = {}; let file = 'engineIn';
 const I = (id, name, nodes, does, more = {}) => { parts[id] = { name, nodes: nodes.split(' '), does, spare: true, inside: file, ...more }; };
@@ -102,10 +102,98 @@ I('trValveBody', 'Valve body', 'tr_valve_body', 'A maze of channels that sends t
 I('trSolenoids', 'Solenoid valves', 'tr_solenoids', 'Let the transmission’s computer set the pressure in the valve body.', { on: ['trValveBody'], specs: [['Quantity', '7']] });
 I('trStrainer', 'Fluid strainer', 'tr_strainer', 'Draws the fluid from the pan and keeps bits out of the pump.', { on: ['trValveBody'] });
 
-export const files = { engineIn: { name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt' }, transIn: { name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt' } };
+// ---------------- transfer case: Toyota's VF2CM, part-time 4WD with a low range
+file = 'transferIn';
+I('tiCaseFront', 'Transfer case, front half', 'ti_case_front', 'Bolted to the transmission. It holds the low range.', { twin: 'transferCase' });
+I('tiCaseRear', 'Transfer case, rear half', 'ti_case_rear', 'Closes the case behind the chain. The fill and drain plugs are in it.', { on: ['tiCaseFront'] });
+I('tiInput', 'Input shaft', 'ti_input', 'Turns with the transmission’s output shaft. The sun gear of the low range is part of it.', { on: ['tiBearings'] });
+I('tiPlanets', 'Low range planet gears', 'ti_planet', 'Run between the sun gear on the input shaft and the ring gear in the case.', { on: ['tiCarrier'], specs: [['Low range', '2.57 to 1']] });
+I('tiCarrier', 'Low range carrier', 'ti_carrier', 'Carries the planet gears and turns 2.57 times slower than the input shaft. In high range nothing hangs on it.');
+I('tiRing', 'Low range ring gear', 'ti_ring', 'Fixed in the case. The planet gears roll around inside it.', { on: ['tiCaseFront'] });
+I('tiRangeSleeve', 'High and low sleeve', 'ti_range_sleeve', 'Slides on the rear output shaft. In high range it joins that shaft to the input shaft, in low range to the carrier.', { on: ['tiOutput'] });
+I('tiRangeFork', 'High and low fork', 'ti_range_fork', 'Moves the sleeve between high and low. There is no synchronizer here, so the truck has to stand still.', { ends: ['tiRangeSleeve', 'tiMotor'] });
+I('tiOutput', 'Rear output shaft', 'ti_output', 'Drives the rear driveshaft, in 2WD and in 4WD.', { on: ['tiBearings'] });
+I('tiFrontSleeve', 'Front drive sleeve', 'ti_front_sleeve ti_front_hub', 'Slides back in 4WD and locks the sprocket to the output shaft.', { on: ['tiOutput'] });
+I('tiSynchro', 'Synchronizer ring', 'ti_synchro', 'Rubs the sprocket up to the speed of the shaft before the sleeve engages. That is why you can switch to 4H while you drive.', { on: ['tiFrontSleeve'] });
+I('tiFrontFork', 'Front drive fork', 'ti_front_fork', 'Moves the front drive sleeve.', { ends: ['tiFrontSleeve', 'tiMotor'] });
+I('tiSprocket', 'Drive sprocket', 'ti_sprocket', 'Runs free on the output shaft in 2WD. In 4WD it pulls the chain.', { around: ['tiOutput'] });
+I('tiChain', 'Chain', 'ti_chain ti_link_a ti_link_b', 'Brings the drive down to the front output shaft. In 2WD it stands still.', { around: ['tiSprocket', 'tiFrontOutput'] });
+I('tiFrontOutput', 'Front output shaft', 'ti_front_output ti_front_flange', 'Drives the front driveshaft.', { twin: 'transferFlangeFront', on: ['tiBearings'] });
+I('tiRearFlange', 'Rear output flange', 'ti_rear_flange', 'The rear driveshaft bolts to it.', { twin: 'transferFlangeRear', on: ['tiOutput'] });
+I('tiPump', 'Oil pump', 'ti_pump ti_pump_ring ti_pump_plate', 'Turns with the rear output shaft and lifts oil to the gears and bearings above it.', { on: ['tiCaseRear'], around: ['tiOutput'] });
+I('tiBearings', 'Bearings', 'ti_bearings', 'Carry the input shaft and both output shafts.', { on: ['tiCaseFront', 'tiCaseRear'] });
+I('tiSeals', 'Output shaft seals', 'ti_seals', 'Keep the oil in where the driveshafts join. If a flange is wet, look here first.', { on: ['tiCaseFront', 'tiCaseRear'], around: ['tiFrontOutput', 'tiRearFlange'] });
+I('tiMagnet', 'Magnet', 'ti_magnet', 'Catches metal dust from the oil.', { on: ['tiCaseRear'] });
+I('tiMotor', 'Transfer case motor', 'ti_motor', 'Moves the two forks when you turn the 4WD knob.', { twin: 'transferActuator', on: ['tiCaseRear'] });
+I('tiPlugs', 'Fill and drain plug', 'ti_plugs', 'Oil goes in at the upper one until it runs out again.', { twin: 'transferFill', on: ['tiCaseRear'] });
+
+// ---------------- front differential
+file = 'frontIn'; const ratio = { specs: [['Teeth', '43 to 11'], ['Ratio', '3.909 to 1']] };
+I('fiHousing', 'Front differential housing', 'fx_housing', 'Holds the pinion and the driver’s side of the differential.', { twin: 'frontDiff' });
+I('fiTube', 'Front axle tube', 'fx_tube', 'Closes the housing on the passenger’s side and carries the long shaft there.', { twin: 'frontDiffTube', on: ['fiHousing'] });
+I('fiPinion', 'Drive pinion', 'fx_pinion', 'The front driveshaft turns it, and it turns the ring gear.', { on: ['fiPinionBearings'], ...ratio });
+I('fiFlange', 'Driveshaft flange', 'fx_flange', 'The front driveshaft bolts to it.', { twin: 'frontDiffFlange', on: ['fiPinion'] });
+I('fiRing', 'Ring gear', 'fx_ring fx_ring_bolts', 'Turns the drive to the side and slows it down 3.9 times. It is bolted to the differential case.', { on: ['fiCase'], ...ratio });
+I('fiCase', 'Differential case', 'fx_case', 'Turns with the ring gear and takes the spider gears around.', { on: ['fiBearings'] });
+I('fiSpiders', 'Spider gears', 'fx_spider fx_cross', 'Push both side gears with the same force. When one wheel has a longer way, they turn on their pin and let it run ahead.', { on: ['fiCase'] });
+I('fiSideL', 'Side gear, driver’s side', 'fx_side_l', 'Turns the shaft to the left front wheel.', { on: ['fiStub'] });
+I('fiSideR', 'Side gear, passenger’s side', 'fx_side_r', 'Turns the long shaft on the passenger’s side.', { on: ['fiShaftIn'] });
+I('fiStub', 'Shaft, driver’s side', 'fx_stub', 'The left front axle shaft sits on it. It always turns with the wheel.', { on: ['fiBearings'] });
+I('fiShaftIn', 'Inner shaft, passenger’s side', 'fx_shaft_in', 'Ends at the disconnect sleeve. In 2WD it runs backward and moves nothing.');
+I('fiShaftOut', 'Outer shaft, passenger’s side', 'fx_shaft_out', 'Turns with the right front wheel. In 4WD the sleeve joins it to the inner shaft.', { on: ['fiBearings'] });
+I('fiSleeve', 'Disconnect sleeve', 'fx_sleeve', 'Joins the inner and the outer shaft in 4WD. In 2WD it is open, so ring gear, driveshaft and chain can stand still. Toyota calls it A.D.D.', { on: ['fiShaftOut'] });
+I('fiFork', 'Sleeve fork', 'fx_fork', 'Moves the disconnect sleeve.', { ends: ['fiSleeve', 'fiMotor'] });
+I('fiMotor', 'Front axle motor', 'fx_motor', 'Moves the fork when you switch to 4WD.', { twin: 'frontAxleActuator', on: ['fiTube'] });
+I('fiBearings', 'Side bearings', 'fx_bearings', 'Carry the differential case and the outer shaft.', { on: ['fiHousing', 'fiTube'] });
+I('fiPinionBearings', 'Pinion bearings', 'fx_pinion_bearings', 'Two tapered roller bearings. Worn ones whine or growl at speed.', { on: ['fiHousing'] });
+I('fiPinionSeal', 'Pinion seal', 'fx_seal', 'Keeps the oil in where the driveshaft joins.', { on: ['fiHousing'], around: ['fiFlange'] });
+I('fiSeals', 'Axle shaft seals', 'fx_shaft_seals', 'Oil around the inner end of a front axle shaft means that one of them leaks.', { on: ['fiHousing', 'fiTube'], around: ['fiStub', 'fiShaftOut'] });
+I('fiPlugs', 'Fill and drain plug', 'fx_plugs', 'Reached from the driver’s side. Open the upper one first.', { twin: 'frontDiffFill', on: ['fiHousing'] });
+
+// ---------------- rear differential with its locker: BD22AN
+file = 'rearIn';
+I('riHousing', 'Rear axle housing', 'rx_axle', 'Holds the oil and carries the truck. Its two tubes lead to the wheels.', { twin: 'rearAxle' });
+I('riCarrier', 'Differential carrier', 'rx_carrier', 'Holds the pinion, the ring gear and the case. It comes out toward the front with all of them in it.', { twin: 'rearDiffCarrier', on: ['riHousing'] });
+I('riPinion', 'Drive pinion', 'rx_pinion', 'The rear driveshaft turns it, and it turns the ring gear.', { on: ['riPinionBearings'], ...ratio });
+I('riFlange', 'Driveshaft flange', 'rx_flange', 'The rear driveshaft bolts to it.', { twin: 'rearDiffFlange', on: ['riPinion'] });
+I('riRing', 'Ring gear', 'rx_ring rx_ring_bolts', 'Turns the drive to the side and slows it down 3.9 times.', { on: ['riCase'], specs: [...ratio.specs, ['Size', '8.75 in']] });
+I('riCase', 'Differential case', 'rx_case', 'Turns with the ring gear and takes the spider gears around.', { on: ['riBearings'] });
+I('riSpiders', 'Spider gears', 'rx_spider rx_cross', 'Push both side gears with the same force. When one wheel has a longer way, they turn on their pins and let it run ahead.', { on: ['riCase'] });
+I('riSideL', 'Side gear, driver’s side', 'rx_side_l', 'Turns the left axle shaft.', { on: ['riShafts'] });
+I('riSideR', 'Side gear, passenger’s side', 'rx_side_r', 'Turns the right axle shaft. The teeth on its back are for the locker.', { on: ['riShafts'] });
+I('riShafts', 'Axle shafts', 'rx_shaft_l rx_shaft_r', 'Lead to the rear wheels.', { on: ['riHousing'] });
+I('riCoil', 'Locker coil', 'rx_coil', 'An electromagnet that stands still. Switched on, it drags on the cam ring. The truck allows that only in 4L.', { on: ['riCarrier'], ends: ['riWiring'] });
+I('riCam', 'Locker cam ring', 'rx_cam', 'Turns with the case. While the coil drags on it, its slopes push the lock ring sideways.', { on: ['riCase'] });
+I('riLock', 'Lock ring', 'rx_lock', 'Its teeth grip the side gear and lock it to the case. Then both rear wheels turn at the same speed.', { on: ['riCase'] });
+I('riWiring', 'Locker wiring', 'rx_wiring', 'The plug of the coil, and the switch that tells the dash when the locker is in.', { twin: 'rearLockerWiring', on: ['riCarrier'] });
+I('riBearings', 'Side bearings', 'rx_bearings', 'Carry the differential case.', { on: ['riCarrier'] });
+I('riPinionBearings', 'Pinion bearings', 'rx_pinion_bearings', 'Two tapered roller bearings. Worn ones whine or growl at speed.', { on: ['riCarrier'] });
+I('riSeal', 'Pinion seal', 'rx_seal', 'Keeps the oil in where the driveshaft joins. Oil thrown around under the bed can come from here.', { on: ['riCarrier'], around: ['riFlange'] });
+I('riPlugs', 'Fill and drain plug', 'rx_plugs', 'Open the upper one first, on the back of the housing.', { twin: 'rearDiffFill', on: ['riHousing'] });
+
+// ---------------- the whole drivetrain on the truck, made of copies
+file = 'driveIn';
+I('diTransfer', 'Transfer case', 'dr_transfer_case', 'Sends the drive to the rear, and in 4WD to the front too.', { twin: 'transferCase' });
+I('diFrontDiff', 'Front differential', 'dr_front_diff', 'Splits the drive between the front wheels.', { twin: 'frontDiff' });
+I('diRearAxle', 'Rear axle and differential', 'dr_rear_axle dr_rear_carrier', 'Splits the drive between the rear wheels. The locker can join them.', { twin: 'rearAxle' });
+I('diFrontShaft', 'Front driveshaft', 'dr_front_shaft', 'Turns only in 4WD.', { twin: 'frontDriveshaft', ends: ['diTransfer', 'diFrontDiff'] });
+I('diRearShaft', 'Rear driveshaft', 'dr_rear_shaft dr_rear_shaft_2 dr_center_bearing', 'Two pieces with a bearing in the middle.', { twin: 'rearDriveshaft', ends: ['diTransfer', 'diRearAxle'] });
+I('diCv', 'Front axle shafts', 'dr_cv dr_cv_r', 'Turn the front wheels. Their joints let the wheels steer and move up and down.', { twin: 'cvShaft', ends: ['diFrontDiff', 'diWheelFL', 'diWheelFR'] });
+I('diWheelFL', 'Front left wheel', 'dr_wheel_fl', 'Driver’s side.', { twin: 'wheelFront' });
+I('diWheelFR', 'Front right wheel', 'dr_wheel_fr', 'Passenger’s side.', { twin: 'wheelFront' });
+I('diWheelRL', 'Rear left wheel', 'dr_wheel_rl', 'Driver’s side.', { twin: 'wheelRear', on: ['diRearAxle'] });
+I('diWheelRR', 'Rear right wheel', 'dr_wheel_rr', 'Passenger’s side.', { twin: 'wheelRear', on: ['diRearAxle'] });
+
+export const files = { engineIn: { name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt' }, transIn: { name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt' },
+  transferIn: { name: 'the inside of the transfer case', area: 'transferIn', model: 'model/transferIn.glb.txt' }, frontIn: { name: 'the inside of the front differential', area: 'frontIn', model: 'model/frontIn.glb.txt' }, rearIn: { name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt' },
+  driveIn: { name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels'] } }; // needs: no file of its own, made of copies of what is in these
 export const areas = {
   engineIn: { name: 'Inside the engine', view: { from: [14, 14, 18], at: [0, 8, 1], wide: true }, light: { at: [0, 8, 1], turn: 0, reach: 11 } },
   transIn: { name: 'Inside the transmission', view: { from: [16, 12, -2], at: [0, 5.5, -5.5], wide: true }, light: { at: [0, 6, -5], turn: 0, reach: 11 } },
+  driveIn: { name: 'The drivetrain', view: { from: [22, 16, 10], at: [0, 4, -17], wide: true }, light: { at: [0, 4, -17], turn: 0, reach: 24 } },
+  transferIn: { name: 'Inside the transfer case', view: { from: [8, 14, -6], at: [1, 5, -10.5], wide: true }, light: { at: [1, 5, -10.5], turn: 0, reach: 8 } },
+  frontIn: { name: 'Inside the front differential', view: { from: [4, 14, -8], at: [0, 4, -1], wide: true }, light: { at: [0, 4, -1], turn: 0, reach: 8 } },
+  rearIn: { name: 'Inside the rear differential', view: { from: [5, 14, -28], at: [0, 4, -35], wide: true }, light: { at: [0, 4, -35], turn: 0, reach: 8 } },
 };
 // the first cylinder, cut through the middle of its front valves. What lies in front of it is left out
 const first = { cut: .427, speed: .16, from: [.08, .14, 1], near: [-1.15, 2.05, -2.3, 2], off: ['inTimingChain', 'inCamChains', 'inVvtIn', 'inVvtEx', 'inCrankGear', 'inIdler', 'inChainGuides', 'inChainArm', 'inTensioner', 'inCamTensioners', 'inPulley', 'inWaterPump', 'inOilPump', 'inActuators', 'inFrontSeal', 'inTimingCover', 'inFilterHousing', 'inFilter', 'inThermostat', 'inWaterOutlet'] };
@@ -162,4 +250,40 @@ export const views = {
       { title: 'Everything in its order', text: 'In a repair all of this comes out of the case toward the front, one part after the other. Press Finish, choose Exploded, and put it back together with the slider. Tap any part to read about it.', out: 1, gear: '1', from: [[.44, .64, .63], [.74, .42, .52]], speed: .2 },
     ],
     note: 'Tooth counts, ratios and the sizes of drums and discs are the published ones, so every gear turns at its true ratio. The other shapes are estimated.' },
+  drive: { name: '4WD', speed: 1080, start: 'power', flow: { power: 'Power' },
+    // what each choice does, in words. The wheels work it out for themselves, see app/js/drive.js
+    ways: { straight: 'Straight', turn: 'Turning', air: 'Wheels in the air' },
+    says: {
+      straight: { '2H': 'Only the rear wheels drive. The chain and the front driveshaft stand still, because the front axle is open on the passenger’s side.', '4H': 'The transfer case locks the two driveshafts together, so both axles drive.', '4L': 'As in 4H, but through the low gears: the wheels turn 2.57 times slower, with 2.57 times the force.', lock: 'Low range, and both rear wheels locked together. This is the most pull the truck has.' },
+      turn: { '2H': 'The outer wheels have a longer way. The spider gears in the rear differential let the right one run ahead.', '4H': 'The front wheels have a longer way than the rear ones, but both driveshafts turn at the same speed. Loose ground lets the tires slip a little. On dry pavement everything binds up, so use 2H there.', '4L': 'The front wheels have a longer way than the rear ones, but both driveshafts turn at the same speed. Loose ground lets the tires slip a little. Don’t use it on dry pavement.', lock: 'Both rear wheels are forced to the same speed, so the truck pushes straight ahead. Switch the locker off to turn.' },
+      air: { '2H': 'The left rear wheel has no grip and takes all of the motion. The truck stands still.', '4H': 'The left rear and the right front wheel have no grip. Each one takes all of the motion of its axle, and the truck stands still.', '4L': 'The left rear and the right front wheel have no grip. Each one takes all of the motion of its axle, and the truck stands still. Try the rear locker.', lock: 'The locker turns both rear wheels together. The one on the ground drives, and the truck moves.' },
+    },
+    units: {
+      driveIn: { short: 'Truck', name: '4WD', of: [], from: [[.42, .74, .62], [.72, .58, .42]], groups: [['Drivetrain', ['diTransfer', 'diFrontShaft', 'diRearShaft', 'diFrontDiff', 'diRearAxle', 'diCv']], ['Wheels', ['diWheelFL', 'diWheelFR', 'diWheelRL', 'diWheelRR']]], note: 'The speeds of the wheels follow from the gears and from a turn about 43 ft wide. Traction control, which brakes a wheel that spins, is not shown.' },
+      transferIn: { short: 'Transfer case', name: 'Transfer case', of: ['transferCase', 'transferActuator', 'transferFlangeFront', 'transferFlangeRear'], from: [.5, .95, .55], open: .5, fromOut: [[.5, .62, .6], [.72, .5, .5]],
+        names: ['tiChain', 'tiPlanets', 'tiInput', 'tiRing', 'tiOutput', 'tiCaseFront', 'tiCaseRear', 'tiRangeSleeve', 'tiFrontSleeve', 'tiSprocket', 'tiFrontOutput', 'tiCarrier', 'tiMotor', 'tiPump', 'tiRangeFork', 'tiFrontFork', 'tiSynchro', 'tiRearFlange', 'tiSeals', 'tiMagnet'],
+        groups: [['High and low', ['tiInput', 'tiPlanets', 'tiCarrier', 'tiRing', 'tiRangeSleeve', 'tiRangeFork']], ['Drive to the front', ['tiFrontSleeve', 'tiSynchro', 'tiFrontFork', 'tiSprocket', 'tiChain', 'tiFrontOutput']], ['Drive to the rear', ['tiOutput', 'tiRearFlange']], ['Oil, bearings and seals', ['tiPump', 'tiBearings', 'tiSeals', 'tiMagnet', 'tiPlugs']], ['Housings', ['tiCaseFront', 'tiCaseRear', 'tiMotor']]],
+        note: 'The low range of 2.57 to 1 is the published one, and so is the order of the parts. Tooth counts, the chain and all shapes are estimated.' },
+      frontIn: { short: 'Front', name: 'Front differential', of: ['frontDiff', 'frontDiffTube', 'frontAxleActuator', 'frontDiffFlange'], from: [-.3, 1, -.5], open: .5, fromOut: [[-.45, .6, -.65], [-.35, .55, -.76]],
+        names: ['fiRing', 'fiPinion', 'fiSpiders', 'fiCase', 'fiSleeve', 'fiHousing', 'fiTube', 'fiShaftIn', 'fiShaftOut', 'fiStub', 'fiMotor', 'fiSideL', 'fiSideR', 'fiFlange', 'fiPinionBearings', 'fiFork', 'fiBearings', 'fiSeals', 'fiPinionSeal', 'fiPlugs'],
+        groups: [['Gears', ['fiPinion', 'fiRing', 'fiCase', 'fiSpiders', 'fiSideL', 'fiSideR']], ['Shafts and disconnect', ['fiStub', 'fiShaftIn', 'fiShaftOut', 'fiSleeve', 'fiFork', 'fiMotor', 'fiFlange']], ['Bearings and seals', ['fiBearings', 'fiPinionBearings', 'fiPinionSeal', 'fiSeals']], ['Housings', ['fiHousing', 'fiTube', 'fiPlugs']]],
+        note: 'Ring gear and pinion have their real tooth counts. The other gears and all shapes are estimated.' },
+      rearIn: { short: 'Rear', name: 'Rear differential', of: ['rearAxle', 'rearDiffCarrier', 'rearDiffFlange', 'rearLockerWiring'], from: [.3, 1, .5], open: .5, fromOut: [[.45, .6, .65], [.35, .55, .76]],
+        names: ['riRing', 'riPinion', 'riSpiders', 'riCase', 'riLock', 'riCoil', 'riCam', 'riCarrier', 'riHousing', 'riShafts', 'riSideL', 'riSideR', 'riFlange', 'riPinionBearings', 'riBearings', 'riSeal', 'riWiring', 'riPlugs'],
+        groups: [['Gears', ['riPinion', 'riRing', 'riCase', 'riSpiders', 'riSideL', 'riSideR']], ['Locker', ['riCoil', 'riCam', 'riLock', 'riWiring']], ['Shafts, bearings and seals', ['riShafts', 'riFlange', 'riBearings', 'riPinionBearings', 'riSeal']], ['Housings', ['riCarrier', 'riHousing', 'riPlugs']]],
+        note: 'Ring gear and pinion have their real tooth counts, and the locker works the way Toyota’s parts lists show it. The other gears, the side that the locker sits on, and all shapes are estimated.' },
+    },
+    tour: [
+      { in: 'driveIn', title: 'From the transmission to the wheels', text: 'The transfer case sits behind the transmission and turns two driveshafts. Each one ends at a differential, which splits the drive between two wheels.', road: { range: '4H' }, flow: 'power', speed: .35, from: [[.42, .74, .62], [.72, .58, .42]], names: ['diTransfer', 'diFrontDiff', 'diRearAxle', 'diFrontShaft', 'diRearShaft'] },
+      { in: 'transferIn', title: '2H, for the road', text: 'A sleeve joins the input shaft straight to the rear output shaft. The sprocket for the chain runs free, so nothing goes to the front.', road: {}, cut: .5, flow: 'power', from: [.35, 1, .3], names: ['tiInput', 'tiRangeSleeve', 'tiOutput', 'tiSprocket', 'tiFrontOutput'] },
+      { in: 'transferIn', title: '4H, the chain joins in', text: 'The front drive sleeve slides back and locks the sprocket to the shaft. A synchronizer brings both to the same speed first, so you can switch while you drive.', road: { range: '4H' }, cut: .5, flow: 'power', from: [.35, 1, .3], names: ['tiFrontSleeve', 'tiSynchro', 'tiChain', 'tiFrontOutput'] },
+      { in: 'transferIn', title: '4L, slow and strong', text: 'The other sleeve slides back to the carrier of the planetary gears. Everything behind it now turns 2.57 times slower, with 2.57 times the force. There is no synchronizer here, so stop first.', road: { range: '4L' }, cut: .5, flow: 'power', speed: .4, from: [.2, 1, .35], fit: ['tiCarrier', 'tiRangeSleeve', 'tiRing'], names: ['tiPlanets', 'tiCarrier', 'tiRangeSleeve', 'tiRing'] },
+      { in: 'frontIn', title: 'Why the front rests in 2H', text: 'The wheels still turn both shafts of the front axle. But a sleeve in the right one is open. So the left side gear only turns the right one backward, and the ring gear and the driveshaft stand still.', road: {}, cut: .5, speed: .45, from: [-.12, 1, -.32], names: ['fiSleeve', 'fiRing', 'fiSideL', 'fiSideR', 'fiShaftIn'] },
+      { in: 'frontIn', title: 'The front axle joins in', text: 'In 4WD a small motor slides the sleeve over the joint. Now both front wheels are tied to the differential and get their share.', road: { range: '4H' }, cut: .5, flow: 'power', speed: .45, from: [-.12, 1, -.32], names: ['fiSleeve', 'fiMotor', 'fiRing', 'fiPinion'] },
+      { in: 'rearIn', title: 'Around the corner', text: 'The pinion has 11 teeth, the ring gear 43. So the drive turns to the side, 3.9 times slower than the driveshaft and with 3.9 times the force.', road: {}, cut: 1, speed: .45, from: [-.6, .5, .62], fit: ['riRing', 'riPinion'], lit: ['riPinion'], off: ['riHousing', 'riCarrier', 'riWiring', 'riPlugs'], names: ['riRing', 'riPinion', 'riCase', 'riShafts'] },
+      { in: 'rearIn', title: 'What a differential is for', text: 'In a turn the outer wheel has a longer way than the inner one. The spider gears turn on their pins and let it run ahead, while both wheels still get the same force.', road: { way: 'turn' }, cut: .5, flow: 'power', speed: .6, from: [.1, 1, .35], fit: ['riCase', 'riSpiders'], lit: ['riSpiders'], names: ['riSpiders', 'riSideL', 'riSideR', 'riCase'] },
+      { in: 'rearIn', title: 'Where it fails', text: 'With one wheel in the air, the spider gears just roll around on the side that stands. The other wheel spins with all of the motion, and the truck goes nowhere.', road: { range: '4L', way: 'air' }, cut: .5, flow: 'power', speed: .75, from: [.1, 1, .35], fit: ['riCase', 'riSpiders', 'riRing'], names: ['riSpiders', 'riSideL', 'riSideR'] },
+      { in: 'rearIn', title: 'The rear locker', text: 'In 4L you can switch it on. A coil drags on the cam ring, whose slopes push the lock ring into the side gear. Now both wheels turn together, and the one with grip pulls the truck out.', road: { range: '4L', way: 'air', lock: true }, cut: .5, flow: 'power', speed: .75, from: [-.2, 1, .32], fit: ['riCoil', 'riCam', 'riLock', 'riSideR', 'riSpiders'], lit: ['riLock'], names: ['riCoil', 'riCam', 'riLock', 'riSideR'] },
+      { in: 'rearIn', title: 'Everything in its order', text: 'The whole differential comes out of the axle toward the front, with the axle shafts pulled first. Press Finish, choose Exploded, and put it back together with the slider.', road: {}, out: 1, speed: .3, from: [[.45, .6, .65], [.35, .55, .76]] },
+    ] },
 };

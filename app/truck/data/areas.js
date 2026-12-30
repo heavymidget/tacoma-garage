@@ -6,6 +6,10 @@ export const areas = {
   cabin: {name: 'Cab', view: {from: [0.6, 15.6, -20], at: [0, 9.6, -9], wide: true}, light: {at: [0, 9, -13], turn: 180, reach: 13}},
   engineIn: {name: 'Inside the engine', view: {from: [14, 14, 18], at: [0, 8, 1], wide: true}, light: {at: [0, 8, 1], turn: 0, reach: 11}},
   transIn: {name: 'Inside the transmission', view: {from: [16, 12, -2], at: [0, 5.5, -5.5], wide: true}, light: {at: [0, 6, -5], turn: 0, reach: 11}},
+  driveIn: {name: 'The drivetrain', view: {from: [22, 16, 10], at: [0, 4, -17], wide: true}, light: {at: [0, 4, -17], turn: 0, reach: 24}},
+  transferIn: {name: 'Inside the transfer case', view: {from: [8, 14, -6], at: [1, 5, -10.5], wide: true}, light: {at: [1, 5, -10.5], turn: 0, reach: 8}},
+  frontIn: {name: 'Inside the front differential', view: {from: [4, 14, -8], at: [0, 4, -1], wide: true}, light: {at: [0, 4, -1], turn: 0, reach: 8}},
+  rearIn: {name: 'Inside the rear differential', view: {from: [5, 14, -28], at: [0, 4, -35], wide: true}, light: {at: [0, 4, -35], turn: 0, reach: 8}},
 };
 export const files = {
   base: {name: 'the engine', area: 'bay', model: 'model/base.glb.txt'},
@@ -16,5 +20,9 @@ export const files = {
   shop: {name: 'jack and stands', area: 'under', model: 'model/shop.glb.txt'},
   engineIn: {name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt'},
   transIn: {name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt'},
+  transferIn: {name: 'the inside of the transfer case', area: 'transferIn', model: 'model/transferIn.glb.txt'},
+  frontIn: {name: 'the inside of the front differential', area: 'frontIn', model: 'model/frontIn.glb.txt'},
+  rearIn: {name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt'},
+  driveIn: {name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels']},
 };
 export const first = ['body', 'wheels', 'base', 'chassis'];
