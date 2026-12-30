@@ -120,12 +120,14 @@ P('fuseBox', 'Fuse and relay box', 'fuse_box', 'Protects the big circuits. The m
 P('fuseBoxLid', 'Fuse box lid', 'fuse_box_lid', 'Unclips at the sides. The fuse map is inside it.', { on: ['fuseBox'] });
 
 // ---------------- brakes in the bay, washer, sheet metal
-P('brakeBooster', 'Brake booster', 'brake_booster', 'Helps your foot with vacuum from the engine.', { on: ['firewall'] });
-P('masterCylinder', 'Brake master cylinder', 'master_cylinder', 'Turns the push of the pedal into brake pressure.', { on: ['brakeBooster'] });
-P('brakeReservoir', 'Brake fluid reservoir', 'brake_reservoir brake_fluid brake_marks', 'Holds the brake fluid. The level drops as the pads wear.', { on: ['masterCylinder'], specs: [q('Fluid', 'DOT 3')] });
-P('brakeReservoirCap', 'Brake fluid cap', 'brake_reservoir_cap', 'Wipe it before you open it. Dirt ruins the brakes.', { axis: [0, 1, 0], on: ['brakeReservoir'] });
-P('absUnit', 'Brake control unit', 'abs_unit', 'Pumps and valves for the anti-lock brakes, the stability control and crawl control.', { on: ['innerFender'] });
-P('brakePipes', 'Brake pipes', 'brake_pipes', 'Carry the brake pressure from the master cylinder to the control unit.', { ends: ['masterCylinder', 'absUnit'] });
+P('brakeBooster', 'Hydraulic brake booster', 'brake_booster', 'Helps your foot with fluid pressure from an electric pump, not with vacuum from the engine. Master cylinder, pump and valves form one unit on the firewall.', { on: ['firewall'] });
+P('brakePump', 'Brake booster pump', 'brake_pump', 'An electric motor with a pump that keeps the accumulator full. You hear it hum for a few seconds after you switch the ignition on.', { on: ['brakeBooster'], specs: [q('Runs', '8 to 14 seconds if the accumulator is empty')] });
+P('brakeAccumulator', 'Brake accumulator', 'brake_accumulator', 'Stores brake fluid under high pressure, so that the help is there at once. Never open a brake pipe before the pressure is let off.', { on: ['brakePump'], specs: [q('To let the pressure off', 'Ignition off, press the pedal more than 40 times')] });
+P('masterCylinder', 'Brake master cylinder', 'master_cylinder', 'Turns the push of the pedal into brake pressure. The brake pipes start here.', { on: ['brakeBooster'] });
+P('brakeReservoir', 'Brake fluid reservoir', 'brake_reservoir brake_fluid brake_marks', 'Holds the brake fluid. The level drops as the pads wear. With the ignition on it sits about 5 mm lower, which is normal.', { on: ['masterCylinder'], specs: [q('Fluid', 'DOT 3'), q('Check the level', 'Ignition off, after pressing the pedal more than 40 times')] });
+P('brakeReservoirCap', 'Brake fluid cap', 'brake_reservoir_cap', 'Wipe it before you open it. Dirt ruins the brakes. Never press the pedal while it is off, or fluid sprays out.', { axis: [0, 1, 0], on: ['brakeReservoir'] });
+P('absUnit', 'Brake control unit', 'abs_unit', 'Valves and computer for the anti-lock brakes, the stability control and crawl control. They are bolted to the side of the booster.', { on: ['brakeBooster'] });
+P('brakePipes', 'Brake pipes', 'brake_pipes', 'Carry the brake pressure from the master cylinder down to the frame and on to the wheels.', { ends: ['masterCylinder', 'framePipes'] });
 P('washerTank', 'Washer tank', 'washer_tank', 'Holds the windshield washer fluid.', { on: ['innerFender'] });
 P('washerCap', 'Washer cap', 'washer_cap', 'Only washer fluid goes in here.', { axis: [.12, 1, .1], on: ['washerTank'] });
 P('innerFender', 'Inner fender', 'inner_fender', 'Sheet metal between the engine bay and the wheel.');
@@ -168,13 +170,21 @@ P('coilover', 'Coil spring and shock absorber', 'coilover', 'Holds the front up 
 P('coiloverBolt', 'Shock absorber lower bolt', 'coilover_bolt', 'Holds the shock absorber on the lower arm.', { axis: [0, 0, 1], holds: ['coilover'] });
 P('stabilizerBar', 'Stabilizer bar', 'stabilizer_bar', 'Keeps the truck from leaning in turns.', { on: ['frame'] });
 P('stabilizerLink', 'Stabilizer link', 'stabilizer_link', 'Joins the stabilizer bar to the arm. A worn one clunks.', { ends: ['stabilizerBar', 'lowerArm'] });
-P('frontRotor', 'Front brake disc', 'front_rotor', 'The pads grip it to stop the wheel.', { number: '43512-04052', on: ['hub'], specs: [q('Worn out at', '26.0 mm thick')] });
+P('frontRotor', 'Front brake disc', 'front_rotor', 'The pads grip it to stop the wheel. Air flows through the gap between its two faces and cools it.', { number: '43512-04052', on: ['hub'], specs: [q('New', '28.0 mm thick'), q('Worn out at', '26.0 mm thick'), q('Runout', '0.05 mm at most')] });
 P('frontDustShield', 'Brake dust shield', 'front_dust_shield', 'Keeps stones and mud off the disc.', { on: ['knuckle'] });
-P('frontCaliper', 'Front brake caliper', 'front_caliper', 'Four pistons in it press the pads onto the disc.', { on: ['knuckle'] });
-P('frontCaliperBolts', 'Front caliper bolts', 'front_caliper_bolts', 'Hold the caliper on the knuckle.', { axis: [-1, 0, 0], holds: ['frontCaliper'], specs: [q('Quantity', '2 per side'), q('Torque', '91 ft-lb (123 N·m)')] });
-P('frontPads', 'Front brake pads', 'front_pads', 'Rub on the disc. They can be seen through the opening in the caliper.', { number: '04465-04090', on: ['frontCaliper'], specs: [q('Worn out at', '1.0 mm of lining')] });
-P('frontPadPins', 'Pad pins and spring', 'front_pad_pins', 'Keep the pads in the caliper and stop them from rattling.', { holds: ['frontPads'], specs: [q('Pins', '2 per side')] });
-P('frontBrakeHose', 'Front brake hose', 'front_brake_hose', 'Bends with the steering. Look for cracks and wet spots.', { ends: ['frontCaliper', 'frame'], specs: [q('Pipe fitting', '11 ft-lb (15 N·m)')] });
+P('frontCaliper', 'Front brake caliper', 'front_caliper', 'Four pistons in it press the pads onto the disc, two from each side.', { on: ['knuckle'] });
+P('frontCaliperBolts', 'Front caliper bolts', 'front_caliper_bolts', 'Hold the caliper on the knuckle. Their heads point to the middle of the truck.', { axis: [-1, 0, 0], holds: ['frontCaliper'], specs: [q('Quantity', '2 per side'), q('Head', '17 mm'), q('Torque', '91 ft-lb (123 N·m)')] });
+P('frontCaliperJoinBolts', 'Bolts that join the caliper', 'front_caliper_join_bolts', 'Hold the two halves of the caliper together. Leave them alone, or the caliper leaks.', { on: ['frontCaliper'] });
+P('frontBleeder', 'Front bleeder screw', 'front_bleeder', 'Lets air and old fluid out of the caliper.', { on: ['frontCaliper'], specs: [q('Wrench', '10 mm'), q('Torque', '8 ft-lb (11 N·m)')] });
+P('frontPads', 'Front brake pads', 'front_pads', 'Rub on the disc. They can be seen through the opening in the caliper. The inner one has a small tab that squeals on the disc when it is worn.', { number: '04465-04090', on: ['frontCaliper'], specs: [q('New', '11.5 mm of lining'), q('Worn out at', '1.0 mm of lining'), q('One box', 'Four pads with shims, for both front wheels')] });
+P('frontPadShims', 'Pad shims', 'front_pad_shims', 'Thin plates between pad and pistons that keep the brake from squealing.', { number: '04945-0C030', on: ['frontPads'], specs: [q('Quantity', '2 behind each pad')] });
+P('frontPadPins', 'Pad pins', 'front_pad_pins', 'Go through the caliper and both pads, so that the pads can’t slide out.', { number: '90240-06158', holds: ['frontPads'], specs: [q('Quantity', '2 per side')] });
+P('frontPadClip', 'Pin clip', 'front_pad_clip', 'One long wire that locks both pins, on the inner side of the caliper. Some trucks have a small clip on each pin instead.', { holds: ['frontPadPins'], specs: [q('Fitting kit', '04947-0C010')] });
+P('frontPadSpring', 'Anti-rattle spring', 'front_pad_spring', 'Keeps the pads quiet. It sits around the lower pin with one leg on each pad.', { number: '47748-0C010', on: ['frontPadPins'], holds: ['frontPads'] });
+P('frontBrakeHose', 'Front brake hose', 'front_brake_hose', 'Bends with the steering. Look for cracks and wet spots.', { ends: ['frame', 'frontBrakePipe'] });
+P('frontBrakeHoseBracket', 'Brake hose bracket', 'front_brake_hose_bracket', 'Holds the end of the hose on the knuckle, where the steel pipe begins.', { on: ['knuckle'], holds: ['frontBrakeHose'] });
+P('frontBrakeHoseBolt', 'Brake hose bracket bolt', 'front_brake_hose_bolt', 'Undo it before you hang the caliper up, so that the steel pipe doesn’t bend.', { axis: [0, 0, -1], holds: ['frontBrakeHoseBracket'], specs: [q('Head', '12 mm')] });
+P('frontBrakePipe', 'Front brake pipe', 'front_brake_pipe', 'A short steel pipe from the hose to the caliper. It must not bend.', { ends: ['frontBrakeHose', 'frontCaliper'], specs: [q('Fittings', '11 ft-lb (15 N·m), 10 mm')] });
 
 // ---------------- front axle
 P('frontDiff', 'Front differential', 'front_diff', 'Splits the drive between the front wheels. It has its own oil, reached from the driver’s side.', { on: ['frontCrossmember'], specs: [q('Oil', '75W-85 GL-5, 1.6 qt (1.5 L)'), q('Level', 'Up to 5 mm below the fill hole')] });
@@ -231,9 +241,36 @@ P('rearDiffFillGasket', 'Fill plug gasket', 'rear_diff_fill_gasket', 'Use a new 
 P('rearDiffDrain', 'Rear differential drain plug', 'rear_diff_drain', 'The plug at the bottom, toward the passenger’s side.', { axis: [-.157, -.98, -.118], on: ['rearAxle'], specs: [q('Torque', '36 ft-lb (49 N·m)'), q('Head', '24 mm')] });
 P('rearDiffDrainGasket', 'Drain plug gasket', 'rear_diff_drain_gasket', 'Use a new one each time.', { number: '12157-10010', on: ['rearAxle'] });
 P('rearAxleBreather', 'Rear axle breather', 'rear_axle_breather', 'Lets the axle breathe. A clogged one pushes oil past the seals.', { on: ['rearAxle'] });
-P('rearBrakePipes', 'Rear brake pipes', 'rear_brake_pipes', 'Run along the axle to the rear brakes. Keep the jack off them.', { on: ['rearAxle'] });
-P('rearDrum', 'Rear brake drum', 'rear_drum', 'The shoes inside press outward on it to stop the wheel.', { on: ['rearAxle'] });
-P('rearBackingPlate', 'Rear brake plate', 'rear_backing_plate', 'Carries the brake shoes and keeps dirt out of the drum.', { on: ['rearAxle'] });
+P('rearBrakePipes', 'Rear brake pipes', 'rear_brake_pipes', 'Run along the axle to the wheel cylinders. Keep the jack off them.', { on: ['rearAxle'] });
+P('rearBleeder', 'Rear bleeder screw', 'rear_bleeder', 'Lets air and old fluid out of the wheel cylinder.', { on: ['rearBackingPlate'], specs: [q('Torque', '8 ft-lb (11 N·m)')] });
+P('rearDrum', 'Rear brake drum', 'rear_drum', 'The shoes inside press outward on it to stop the wheel. Two threaded holes take bolts that push it off.', { number: '42431-04061', on: ['rearHub'], specs: [q('New', '254 mm inside'), q('Worn out at', '256 mm inside')] });
+P('rearHub', 'Rear hub', 'rear_axle_flange', 'The outer end of the axle shaft. Drum and wheel sit on its six studs.', { on: ['rearAxle'] });
+P('rearBackingPlate', 'Rear brake plate', 'rear_backing_plate', 'Carries the brake shoes and keeps dirt out of the drum. The shoes slide on six raised spots on it.', { on: ['rearAxle'] });
+P('rearHolePlugs', 'Hole plugs', 'rear_hole_plugs', 'Two rubber plugs in the brake plate. Through the round hole you see the lining, through the oval one you reach the star wheel.', { on: ['rearBackingPlate'] });
+P('parkingBrakeCables', 'Parking brake cables', 'parking_brake_cables', 'Run from the lever in the cab along the frame to both rear drums. If one is seized, its brake drags.', { ends: ['parkingBrakeLever', 'shoeCable'] });
+
+// ---------------- in the drums. The names say front and rear shoe: every drum has both
+P('shoeFront', 'Drum brake: front shoe', 'rear_shoe_front rear_lining_front', 'The wheel cylinder pushes it against the drum. Driving forward, the drum drags it along and presses it on harder, so it does most of the work.', { number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining'), q('One box', 'Four shoes, for both rear wheels')] });
+P('shoeRear', 'Drum brake: rear shoe', 'rear_shoe_rear rear_lining_rear', 'Works hardest when you back up. The two levers of the parking brake sit on it.', { number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining')] });
+P('wheelCylinder', 'Wheel cylinder', 'rear_wheel_cylinder rear_cylinder_boots', 'Brake pressure pushes its two pistons apart, and they push the shoes against the drum. If a rubber boot is wet inside, it leaks.', { number: '47550-04030', on: ['rearBackingPlate'], specs: [q('Bolts', '84 in-lb (9.5 N·m)')] });
+P('shoeAnchor', 'Shoe anchor', 'rear_brake_anchor', 'A steel block at the bottom of the brake plate. The lower ends of both shoes push against it.', { on: ['rearBackingPlate'] });
+P('holdDownFront', 'Hold-down spring, front shoe', 'rear_hold_down_front', 'A pin, a spring and a cup that hold the shoe on the plate. The cup comes off after a quarter turn.', { holds: ['shoeFront'] });
+P('holdDownRear', 'Hold-down spring, rear shoe', 'rear_hold_down_rear', 'A pin, a spring and a cup that hold the shoe on the plate. The cup comes off after a quarter turn.', { holds: ['shoeRear'] });
+P('shoeReturnSpring', 'Shoe return spring', 'rear_return_spring', 'The thick spring around the strut. It pulls both shoes back from the drum.', { ends: ['shoeFront', 'shoeRear'] });
+P('shoeThinSpring', 'Lower return spring', 'rear_thin_spring', 'The long thin spring above the anchor.', { ends: ['shoeFront', 'shoeRear'] });
+P('shoeTensionSpring', 'Tension spring', 'rear_tension_spring', 'Pulls the lower ends of both shoes against the anchor.', { ends: ['shoeFront', 'shoeRear'] });
+P('shoeStrut', 'Strut', 'rear_strut_front rear_strut_rear', 'Sets how far apart the shoes rest. Two sleeves with the star wheel between them.', { ends: ['shoeFront', 'shoeRear'] });
+P('starWheel', 'Star wheel', 'rear_adjuster', 'The bolt in the middle of the strut. Turning it makes the strut longer or shorter, and that sets the gap between shoes and drum.', { on: ['shoeStrut'], specs: [q('Thread', 'Left-hand on the driver’s side, right-hand on the other', 1), q('Setting', '15 notches back from where the drum locks')] });
+P('adjustLever', 'Automatic adjuster lever', 'rear_adjust_lever', 'Turns the star wheel by a tooth when the linings have worn enough, so that the pedal stays high.', { on: ['shoeFront'] });
+P('adjustSpring', 'Adjuster lever spring', 'rear_adjust_spring', 'Pulls the adjuster lever down on the star wheel.', { ends: ['adjustLever', 'shoeFront'] });
+P('shoeLever', 'Parking brake lever on the shoe', 'rear_parking_lever', 'The cable pulls its lower end forward. Near the top it pushes the strut, and that spreads the shoes.', { on: ['shoeRear'] });
+P('reactionLever', 'Reaction lever', 'rear_reaction_lever', 'Turns the counterforce of the parking brake lever into a push on the lower strut, so that the front shoe is pressed on evenly.', { on: ['shoeRear'] });
+P('cWashers', 'C-washers', 'rear_c_washers', 'Lock the two levers on their pins. They are bent when they go on, so take new ones each time.', { holds: ['shoeLever', 'reactionLever'], specs: [q('Quantity', '2 per side')] });
+P('strutLower', 'Lower strut', 'rear_strut_lower', 'Passes the push of the reaction lever on to the lower end of the front shoe.', { ends: ['reactionLever', 'shoeFront'] });
+P('shoeCable', 'Parking brake cable in the drum', 'rear_parking_cable', 'Hooks into the lower end of the lever on the shoe. The spring around it pushes the lever back.', { ends: ['shoeLever', 'rearBackingPlate'] });
+P('drumGasket', 'Drum gasket', 'rear_drum_gasket', 'A thin gasket between hub and drum. Use a new one each time.', { anchor: [7.43, 4.5, -35.45], number: '42444-35050', on: ['rearHub'] });
+P('axleBearingCase', 'Axle bearing case', 'rear_axle_retainer', 'Holds the bearing of the axle shaft. A seal in it keeps the gear oil out of the brake.', { on: ['rearAxle'] });
+
 P('leafSpring', 'Leaf spring', 'leaf_spring', 'Carries the rear of the truck and holds the axle in place.', { on: ['leafSpringMounts'] });
 P('leafSpringMounts', 'Leaf spring mounts', 'leaf_spring_mounts', 'Hold the spring on the frame. The rear one swings as the spring gets longer.', { on: ['frame'] });
 P('axleUBolts', 'Axle U-bolts', 'axle_u_bolts', 'Clamp the axle to the spring.', { holds: ['rearAxle'], specs: [q('Torque', '52 ft-lb (70 N·m)'), q('Nuts', '19 mm')] });
@@ -317,7 +354,7 @@ P('steeringColumn', 'Steering column', 'steering_column', 'Carries the steering 
 P('ignition', 'Start switch', 'ignition', 'Starts and stops the engine.', { on: ['dashboard'] });
 P('brakePedal', 'Brake pedal', 'brake_pedal', 'Keep your foot on it whenever the engine runs during a job.');
 P('gasPedal', 'Gas pedal', 'gas_pedal', 'Tells the engine computer how much power you want.');
-P('parkingBrakePedal', 'Parking brake pedal', 'parking_brake_pedal', 'Sets the parking brake on the rear wheels.');
+P('parkingBrakeLever', 'Parking brake lever', 'parking_brake_lever parking_brake_boot', 'Pulls a cable to each rear drum. The nut that sets its travel is under the console.', { on: ['console'], specs: [q('Travel', '5 to 7 clicks at 45 lb (200 N)')] });
 P('obdPort', 'Diagnostic port', 'obd_port', 'Under the dash on the driver’s side. Joining terminals 4 and 13 starts the fluid temperature check of the transmission.', { on: ['dashboard'] });
 P('obdJumper', 'Jumper wire', 'obd_jumper', 'Joins terminals 4 and 13 while you set the transmission fluid level.', { spare: true, on: ['obdPort'] });
 P('gloveBox', 'Glove box', 'glove_box', 'The cabin air filter is behind it.', { on: ['dashboard'] });

@@ -18,6 +18,7 @@ export const files = {
   wheels: {name: 'the wheels', area: 'car', model: 'model/wheels.glb.txt'},
   chassis: {name: 'the underside', area: 'under', model: 'model/chassis.glb.txt'},
   cabin: {name: 'the cab', area: 'cabin', model: 'model/cabin.glb.txt'},
+  drums: {name: 'the rear brakes', area: 'under', model: 'model/drums.glb.txt'},
   shop: {name: 'jack and stands', area: 'under', model: 'model/shop.glb.txt'},
   engineIn: {name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt'},
   transIn: {name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt'},

@@ -24,7 +24,7 @@ export const areas = {
 };
 export const files = {
   base: { name: 'the engine', area: 'bay', model: 'model/base.glb.txt' }, body: { name: 'the body', area: 'car', model: 'model/body.glb.txt', shell: true }, wheels: { name: 'the wheels', area: 'car', model: 'model/wheels.glb.txt' },
-  chassis: { name: 'the underside', area: 'under', model: 'model/chassis.glb.txt' }, cabin: { name: 'the cab', area: 'cabin', model: 'model/cabin.glb.txt' }, shop: { name: 'jack and stands', area: 'under', model: 'model/shop.glb.txt' },
+  chassis: { name: 'the underside', area: 'under', model: 'model/chassis.glb.txt' }, cabin: { name: 'the cab', area: 'cabin', model: 'model/cabin.glb.txt' }, drums: { name: 'the rear brakes', area: 'under', model: 'model/drums.glb.txt' }, shop: { name: 'jack and stands', area: 'under', model: 'model/shop.glb.txt' },
 };
 export const first = ['body', 'wheels', 'base', 'chassis'];
 
@@ -48,12 +48,19 @@ export const safety = {
   batteryGas: 'Batteries give off gas that can explode. No flames, no smoking.',
   airbag: 'After the negative cable is off, wait 90 seconds before you work near an airbag.',
   flatRoad: 'Get well away from traffic. If you can’t, stay out of the truck and call for help.',
+  ignitionOff: 'Leave the ignition off. The brake booster has an electric pump that builds up pressure by itself.',
+  brakeDust: 'Brake dust harms your lungs. Never blow it off. Wet it with brake cleaner and wear a dust mask.',
+  noPedal: 'Nobody may press the brake pedal while pads or a drum are off. The pistons would pop out.',
+  brakeFluid: 'Brake fluid eats paint. Rinse spilled drops off with water right away.',
+  springs: 'Wear eye protection. The springs are strong and can fly off.',
+  testBrakes: 'Never drive before the pedal is high and firm.',
   flatJack: 'Never put any part of your body under the truck while the jack holds it. Never start the engine.',
 };
 
 export const extraTools = {
   hex10: 'Hex bit socket, 10 mm', hex5: 'Hex bit socket, 5 mm', hex6: 'Hex key or bar, 6 mm', socket19: '19 mm socket', measuringJug: 'Measuring jug', greaseGun: 'Grease gun with a flexible hose', jumperWire: 'Short jumper wire', flareWrench: 'Flare nut wrench', hose38: 'Clear hose, 3/8 in inside',
-  funnelCoolant: 'Spill-free coolant funnel', brakeCleaner: 'Brake cleaner', carJack: 'Jack, handle and extension from under the rear seat', filterWrench: 'Oil filter wrench, 64 mm with 14 flutes', stands: '2 jack stands, 3 tons, about 21 in high', standsTall: '2 tall jack stands, about 28 in high', jack: 'Floor jack, 3 tons', drainPan: 'Drain pan, 7 quarts or more', level: 'Spirit level', chocks: 'Wheel chocks, 2 per wheel', chocks2: '2 wheel chocks', lugWrench: 'Lug wrench from the tool bag', tireGauge: 'Tire pressure gauge', fluidPump: 'Fluid pump with hose', wrench10: '10 mm wrench',
+  funnelCoolant: 'Spill-free coolant funnel', brakeCleaner: 'Brake cleaner', punch: 'Punch, about 5 mm', hammer: 'Hammer', micrometer: 'Micrometer, or a caliper that reaches over the edge', dialGauge: 'Dial gauge with a magnetic stand', pryBar: 'Flat pry bar', wireHook: 'Hook or strong wire', marker: 'Paint marker', brakeGrease: 'Brake grease', tempGrease: 'High-temperature brake grease', dustMask: 'Dust mask, N95', drumGauge: 'Brake drum gauge or long caliper', springTool: 'Brake spring tool', holdDownTool: 'Tool for hold-down springs', brakeSpoon: 'Brake adjusting tool or flat-blade screwdriver', socket12: '12 mm socket', socket17: '17 mm socket',
+  carJack: 'Jack, handle and extension from under the rear seat', filterWrench: 'Oil filter wrench, 64 mm with 14 flutes', stands: '2 jack stands, 3 tons, about 21 in high', standsTall: '2 tall jack stands, about 28 in high', jack: 'Floor jack, 3 tons', drainPan: 'Drain pan, 7 quarts or more', level: 'Spirit level', chocks: 'Wheel chocks, 2 per wheel', chocks2: '2 wheel chocks', lugWrench: 'Lug wrench from the tool bag', tireGauge: 'Tire pressure gauge', fluidPump: 'Fluid pump with hose', wrench10: '10 mm wrench',
 };
 
 export const fitted = { drain: { name: 'Oil drain', now: 'Fumoto valve', options: { plug: 'Factory drain plug' } } };
@@ -73,11 +80,13 @@ export const jobs = {
   airFilter: { name: 'Engine air filter', area: 'bay', files: F('base'), part: 'airFilter', parts: ['airFilter'], procedures: ['airFilter'], view: V('airBoxLid', [.22, 1, .62], 13), seeThrough: ['airBoxLid', 'airBoxClips'], related: [['cabinFilter', 'The other air filter']] },
   cabinFilter: { name: 'Cabin air filter', area: 'cabin', files: F('cabin'), part: 'cabinFilter', parts: ['cabinFilter'], procedures: ['cabinFilter'], view: V('gloveBox', [.2, .3, -1], 9), seeThrough: ['gloveBox', 'gloveBoxTray', 'gloveBoxCover', 'cabinFilterCover'], related: [['airFilter', 'The other air filter']] },
   tireRotation: { name: 'Tire rotation', area: 'under', files: F('wheels', 'chassis', 'shop', 'cabin'), part: 'wheelFront', parts: [], procedures: ['raiseAll', 'swapWheels', 'lowerAll', 'tpms'], view: { from: [58, 15, 6], at: [0, 5, -18], wide: true }, related: [['oilChange', 'Due at about the same time']] },
+  frontBrakes: { name: 'Front brakes', area: 'under', files: F('chassis', 'wheels', 'shop'), part: 'frontPads', parts: [], procedures: [], view: V([7.05, 3.86, -1.4], [.62, .42, -1], 11), related: [['rearBrakes', 'Check them in the same week'], ['tireRotation', 'The wheels are off then, a good time to look at the pads']] },
+  rearBrakes: { name: 'Rear drum brakes', area: 'under', files: F('chassis', 'wheels', 'shop', 'drums', 'cabin'), part: 'shoeFront', parts: [], procedures: [], view: V([7.1, 3.81, -35.82], [1, .22, .35], 10), seeThrough: ['rearDrum', 'rearHub', 'wheelRear', 'lugsRear'], related: [['frontBrakes', 'Check them in the same week'], ['rearDiff', 'Gear oil in a drum comes from the rear axle']] },
   battery: { name: 'Battery', area: 'bay', files: F('base', 'cabin'), part: 'battery', parts: ['battery'], procedures: [], view: V('battery', [-.5, 1, .55], 16) },
   flatTire: { name: 'Flat tire', area: 'under', files: F('wheels', 'chassis', 'cabin'), part: 'spareWheel', parts: [], procedures: ['flatReady', 'lowerSpare', 'flatSwap', 'flatStow'], view: V('spareWheel', [.6, -.3, -1], 24) },
   raiseTruck: { name: 'Raise the truck', area: 'under', files: F('chassis', 'shop', 'wheels'), part: 'standFront', parts: [], procedures: [], view: V([3, 2.6, -4.4], [1, .06, -.12], 23) },
 };
-export const menu = [['Oils and fluids', ['oilChange', 'frontDiff', 'rearDiff', 'transferCase', 'transFluid', 'coolant', 'uJoints']], ['Steering', ['psLeak', 'psFluid']], ['Filters and belt', ['airFilter', 'cabinFilter', 'driveBelt']], ['Wheels', ['tireRotation', 'flatTire', 'raiseTruck']], ['Battery', ['battery']]];
+export const menu = [['Oils and fluids', ['oilChange', 'frontDiff', 'rearDiff', 'transferCase', 'transFluid', 'coolant', 'uJoints']], ['Steering', ['psLeak', 'psFluid']], ['Filters and belt', ['airFilter', 'cabinFilter', 'driveBelt']], ['Brakes', ['frontBrakes', 'rearBrakes']], ['Wheels', ['tireRotation', 'flatTire', 'raiseTruck']], ['Battery', ['battery']]];
 
 // ---------------------------------------------------------------- finding the leak
 const L = (part, dir, dist, off) => V(part, dir, dist, off), faint = ['camActuators', 'dipstick', 'dipstickTube', 'airBoxLid', 'airBoxClips', 'airFilter', 'airHoseClamps', 'stabilizerBar', 'psReservoir', 'psCap', 'fanShroud', 'radiator', 'radiatorFan', 'fanClutch', 'radiatorHoseUpper', 'radiatorHoseUpperClamps', 'airBoxLower', 'coolantReservoir', 'coolantReservoirCap', 'coolantReservoirHose', 'radiatorSupport', 'acCondenser', 'radiatorCover', 'radiatorCoverClips', 'waterOutlet', 'innerFender', 'washerTank', 'airHose', 'airDuct', 'hoodLock', 'bayHarness', 'radiatorCap'];
@@ -109,6 +118,13 @@ export const checks = {
   },
   driveBelt: { ask: 'What do you want to do?', ends: { look: { name: 'Look it over', part: 'driveBelt', parts: [], procedures: ['beltLook'] }, replace: { name: 'Replace it', part: 'driveBelt', parts: ['driveBelt'], procedures: ['beltLook', 'beltOff', 'beltOn'] } } },
   battery: { ask: 'What do you want to do?', ends: { test: { name: 'Test it', part: 'battery', parts: [], procedures: ['batteryTest'] }, replace: { name: 'Replace it', part: 'battery', parts: ['battery'], procedures: ['batteryTest', 'batteryOut', 'batteryIn'] } } },
+  frontBrakes: { ask: 'What do you want to do?', ends: {
+    look: { name: 'Look and measure', part: 'frontPads', parts: [], procedures: ['frontWheelsOff', 'frontBrakeLook', 'frontWheelsOn'] },
+    pads: { name: 'New pads', part: 'frontPads', parts: ['frontPads', 'frontPadShims'], procedures: ['frontWheelsOff', 'frontBrakeLook', 'frontPadsOut', 'frontPadsIn', 'firmPedal', 'frontWheelsOn', 'brakeTest'] },
+    discs: { name: 'New pads and discs', part: 'frontRotor', parts: ['frontPads', 'frontPadShims', 'frontRotor'], procedures: ['frontWheelsOff', 'frontPadsOut', 'frontDiscOff', 'frontDiscOn', 'frontPadsIn', 'firmPedal', 'frontWheelsOn', 'brakeTest'] } } },
+  rearBrakes: { ask: 'What do you want to do?', ends: {
+    look: { name: 'Look, clean and adjust', part: 'shoeFront', parts: ['drumGasket'], procedures: ['rearWheelsOff', 'drumsOff', 'drumLook', 'drumsOn', 'rearWheelsOn'] },
+    shoes: { name: 'New shoes', part: 'shoeFront', parts: ['shoeFront', 'cWashers', 'drumGasket'], procedures: ['rearWheelsOff', 'drumsOff', 'drumLook', 'shoesOut', 'shoesIn', 'drumsOn', 'rearWheelsOn', 'brakeTest'] } } },
   raiseTruck: { ask: 'What do you want to raise?', ends: { front: { name: 'Front only', part: 'standFront', parts: [], procedures: ['raiseFront', 'lowerFront'] }, rear: { name: 'Rear only', part: 'standRear', parts: [], procedures: ['raiseRear', 'lowerRear'] } } },
 };
 
@@ -130,6 +146,8 @@ export const service = {
     grease: { name: 'Driveshaft joints', job: 'uJoints', every: { miles: 5000 } },
     air: { name: 'Engine air filter', job: 'airFilter', every: { miles: 15000 } },
     plugs: { name: 'Spark plugs', every: { miles: 60000 } },
+    frontBrakes: { name: 'Front brakes, measure', job: 'frontBrakes', every: { miles: 30000, months: 36 } },
+    rearBrakes: { name: 'Rear brakes, measure', job: 'rearBrakes', every: { miles: 30000, months: 36 } },
     brakeFluid: { name: 'Brake fluid', every: { miles: 30000 } },
     coolant: { name: 'Coolant', job: 'coolant', every: { miles: 50000, months: 60 } },
   },

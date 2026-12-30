@@ -7,12 +7,13 @@ from embreex import rtcore_scene as rs_
 from embreex.mesh_construction import TriangleMesh
 
 F32 = np.float32; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
-import engine, bay, body, chassis, wheels, cabin, shop
-FILES = {'base': Parts({**engine.P, **bay.P}), 'chassis': chassis.P, 'body': body.P, 'wheels': wheels.P, 'cabin': cabin.P, 'shop': shop.P}
+import engine, bay, body, chassis, wheels, cabin, shop, drums
+FILES = {'base': Parts({**engine.P, **bay.P}), 'chassis': chassis.P, 'body': body.P, 'wheels': wheels.P, 'cabin': cabin.P, 'shop': shop.P, 'drums': drums.P}
 INSIDE = {'engineIn': 'engine_in', 'transIn': 'trans_in', 'driveIn': 'drive_in', 'transferIn': 'transfer_in', 'frontIn': 'axles_in.FRONT', 'rearIn': 'axles_in.REAR', 'steerIn': 'steer_in'}       # the view inside: file, and the module (or what in it) that has P, KIT and RIG. Loaded by the app only when it is asked for
-LONG = {**{k: 48 for k in INSIDE}, 'base': 70, 'chassis': 95, 'body': 160, 'wheels': 200, 'cabin': 120, 'shop': 200}
+LONG = {**{k: 48 for k in INSIDE}, 'base': 70, 'chassis': 95, 'body': 160, 'wheels': 200, 'cabin': 120, 'shop': 200, 'drums': 95}
 NEVER = {'tensioner_pin', 'oil_drain_plug', 'obd_jumper', 'drain_valve_clip'}                      # not on the truck, or in another part's place
-OFF = {'hood', 'hood_insulation', 'hood_prop', 'skid_front', 'skid_rear', 'skid_front_bolts', 'skid_rear_bolts', 'glove_box', 'glove_box_tray', 'glove_box_cover', 'oil_filter_cap', 'wheel_front', 'wheel_front_r', 'wheel_rear', 'wheel_rear_r', 'spare_wheel', 'apron_seal', 'apron_seal_r', 'air_box_lid', 'headliner'}   # comes off for work: must not leave its shadow behind
+BRAKES = {*[n + s for s in ('', '_r') for n in ('front_rotor', 'front_caliper', 'front_caliper_bolts', 'front_caliper_join_bolts', 'front_bleeder', 'front_pads', 'front_pad_shims', 'front_pad_pins', 'front_pad_clip', 'front_pad_spring')], *drums.P}          # only seen with the wheels and drums off
+OFF = {'hood', 'hood_insulation', 'hood_prop', 'skid_front', 'skid_rear', 'skid_front_bolts', 'skid_rear_bolts', 'glove_box', 'glove_box_tray', 'glove_box_cover', 'oil_filter_cap', 'wheel_front', 'wheel_front_r', 'wheel_rear', 'wheel_rear_r', 'spare_wheel', 'rear_drum', 'rear_drum_r', 'apron_seal', 'apron_seal_r', 'air_box_lid', 'headliner', *BRAKES}   # comes off for work: must not leave its shadow behind
 CLEAR = {k for k, v in MATS.items() if len(v) > 3}
 
 
@@ -58,7 +59,7 @@ def glb(name, parts, ao, twosided=False):          # ao(object, points, normals)
         meshes.append({'name': n, 'primitives': pr}); nodes.append({'name': n, 'mesh': len(meshes) - 1}); info[n] = {'at': [round(float(x), 3) for x in (lo + hi) / 2], 'size': [round(float(x), 3) for x in hi - lo]}
     doc = {'asset': {'version': '2.0', 'generator': 'tacoma-garage'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes, 'materials': mats, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': off}]}; j = json.dumps(doc).encode(); j += b' ' * (-len(j) % 4); b = b''.join(bins); raw = f'{OUT}/{name}.raw.glb'
     with open(raw, 'wb') as h: h.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(b)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(b), b'BIN\0') + b)
-    subprocess.run([f'{HERE}/node_modules/.bin/gltfpack', '-i', raw, '-o', f'{OUT}/{name}.glb', '-kn', '-km', '-cc', '-vp', '16', '-vn', '9', '-vc', '8', *(['-si', '0.55', '-se', '0.0006'] if name in ('base', 'chassis', 'cabin') else ['-si', '0.6', '-se', '0.0005'] if name in INSIDE else [])], check=True, stdout=subprocess.DEVNULL); d = open(f'{OUT}/{name}.glb', 'rb').read(); open(f'{OUT}/{name}.glb.txt', 'wb').write(base64.b64encode(d)); print(f'{name:8} {len(nodes):4} objects {prims:4} pieces {tot:7} triangles, {len(b)/1e6:6.1f} MB raw, {len(d)/1e6:5.2f} MB packed'); return info
+    subprocess.run([f'{HERE}/node_modules/.bin/gltfpack', '-i', raw, '-o', f'{OUT}/{name}.glb', '-kn', '-km', '-cc', '-vp', '16', '-vn', '9', '-vc', '8', *(['-si', '0.55', '-se', '0.0006'] if name in ('base', 'chassis', 'cabin', 'drums') else ['-si', '0.6', '-se', '0.0005'] if name in INSIDE else [])], check=True, stdout=subprocess.DEVNULL); d = open(f'{OUT}/{name}.glb', 'rb').read(); open(f'{OUT}/{name}.glb.txt', 'wb').write(base64.b64encode(d)); print(f'{name:8} {len(nodes):4} objects {prims:4} pieces {tot:7} triangles, {len(b)/1e6:6.1f} MB raw, {len(d)/1e6:5.2f} MB packed'); return info
 
 
 def truck(skip): return Shade([m for fn, ps in FILES.items() if fn != 'shop' for n, ms in ps.items() if n not in NEVER and n not in skip for m in ms])
@@ -74,8 +75,8 @@ def inside(name, info):
 
 if __name__ == '__main__':
     t = time.time(); want = sys.argv[1:] or [*FILES, *INSIDE]; info = json.load(open(f'{OUT}/info.json')) if os.path.exists(f'{OUT}/info.json') else {}; rigs = json.load(open(f'{OUT}/inside.json')) if os.path.exists(f'{OUT}/inside.json') else {}
-    if set(want) & set(FILES): on, off = truck(OFF), truck({'hood_prop'})
+    if set(want) & set(FILES): on, off, bare = truck(OFF), truck({'hood_prop'}), truck({n for n in OFF if n not in BRAKES} | {n for n in BRAKES if n.startswith('rear_drum')})
     for f in want:
-        if f in FILES: info[f] = glb(f, FILES[f], lambda n, v, nn: (off if n in OFF or f == 'body' else on).ao(v, nn), f == 'body')
+        if f in FILES: info[f] = glb(f, FILES[f], lambda n, v, nn: (bare if n in BRAKES else off if n in OFF or f == 'body' else on).ao(v, nn), f == 'body')
         else: m, info[f] = inside(f, info); rigs[f] = m.RIG
     json.dump(info, open(f'{OUT}/info.json', 'w')); json.dump({'poses': shop.POSES, 'stands': shop.STANDS}, open(f'{OUT}/shop.json', 'w')); json.dump(rigs, open(f'{OUT}/inside.json', 'w')); print(round(time.time() - t), 's')

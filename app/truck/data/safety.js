@@ -18,5 +18,11 @@ export default {
   batteryGas: 'Batteries give off gas that can explode. No flames, no smoking.',
   airbag: 'After the negative cable is off, wait 90 seconds before you work near an airbag.',
   flatRoad: 'Get well away from traffic. If you can’t, stay out of the truck and call for help.',
+  ignitionOff: 'Leave the ignition off. The brake booster has an electric pump that builds up pressure by itself.',
+  brakeDust: 'Brake dust harms your lungs. Never blow it off. Wet it with brake cleaner and wear a dust mask.',
+  noPedal: 'Nobody may press the brake pedal while pads or a drum are off. The pistons would pop out.',
+  brakeFluid: 'Brake fluid eats paint. Rinse spilled drops off with water right away.',
+  springs: 'Wear eye protection. The springs are strong and can fly off.',
+  testBrakes: 'Never drive before the pedal is high and firm.',
   flatJack: 'Never put any part of your body under the truck while the jack holds it. Never start the engine.',
 };

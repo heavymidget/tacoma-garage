@@ -77,8 +77,8 @@ def suspension():
     a = sdf.U(14, sdf.path([UF + A(18, 0, -6), A(520, 640, 62), A(604, 622, 16), BJU + A(0, 16, 0)], [17, 17, 18, 24]), sdf.path([UR + A(18, 0, 6), A(520, 632, -84), A(604, 618, -40), BJU + A(0, 16, 0)], [17, 17, 18, 24]), sdf.box(A(598, 620, -12), (46, 20, 64), 6))
     P.put('upper_arm', sdf.skin(a, 4, 3600, 'iron_dark'), bush(UF, (0, 0, 1), 25, 48, 'iron_dark'), bush(UR, (0, 0, 1), 25, 48, 'iron_dark'), lathe([(0, -10), (22, -10), (25, 0), (25, 14), (18, 22), (0, 24)], BJU + A(0, 8, 0), (0, 1, 0), 24, 'iron_dark'), bellows([BJU + A(0, -2, 0), BJU + A(0, -26, 0)], 22, 11, 2, 20, flat0=2, flat1=2), cyl(UR - A(0, 0, 44), UF + A(0, 0, 40), 7, 1, 12, 'zinc'), bolt(UF + A(0, 0, 40), (0, 0, 1), 19), nut(UR - A(0, 0, 44), (0, 0, -1), 19))
     # knuckle, hub
-    k = sdf.U(22, sdf.cyl(A(660, WY, 0), A(706, WY, 0), 62, 8), sdf.path([A(684, WY + 40, -4), A(676, 480, -14), A(660, 552, -18), BJU + A(6, -34, 0)], [32, 24, 21, 20]), sdf.path([A(690, WY - 40, 2), A(706, 322, 4), BJL + A(-2, 58, 0)], [32, 27, 24]), sdf.path([A(690, WY - 26, 34), A(700, 352, 92), A(702, 352, 142)], [24, 17, 19]), sdf.path([A(692, WY + 44, -50), A(694, WY + 72, -104)], [18, 15]), sdf.path([A(692, WY - 44, -50), A(694, WY - 72, -104)], [18, 15]))
-    P.put('knuckle', sdf.skin(sdf.D(3, k, sdf.cyl(A(600, WY, 0), A(730, WY, 0), 34, 1)), 4.5, 5200, 'cast_iron')); P.put('hub', lathe([(0, 640), (30, 640), (44, 664), (54, 700), (54, 724), (86, 726), (88, 738), (84, 746), (46, 746), (42, 768), (0, 768)], (0, WY, 0), (1, 0, 0), 40, 'cast_iron'), *[cyl((736, WY + 69.85 * math.sin(math.radians(60 * i + 14)), 69.85 * math.cos(math.radians(60 * i + 14))), (786, WY + 69.85 * math.sin(math.radians(60 * i + 14)), 69.85 * math.cos(math.radians(60 * i + 14))), 6, 1, 12, 'steel') for i in range(6)])
+    k = sdf.U(22, sdf.cyl(A(660, WY, 0), A(706, WY, 0), 62, 8), sdf.path([A(684, WY + 40, -4), A(676, 480, -14), A(660, 552, -18), BJU + A(6, -34, 0)], [32, 24, 21, 20]), sdf.path([A(690, WY - 40, 2), A(706, 322, 4), BJL + A(-2, 58, 0)], [32, 27, 24]), sdf.path([A(690, WY - 26, 34), A(700, 352, 92), A(702, 352, 142)], [24, 17, 19]), *[sdf.U(8, sdf.path([A(684, WY + q * 40, -36), A(650, WY + q * 76, -76)], [19, 14]), sdf.cyl(A(642, WY + q * 79, -79), A(655, WY + q * 79, -79), 15, 2)) for q in (1, -1)])
+    P.put('knuckle', sdf.skin(sdf.D(3, k, sdf.cyl(A(600, WY, 0), A(730, WY, 0), 34, 1)), 4.5, 5200, 'cast_iron')); P.put('hub', lathe([(0, 640), (30, 640), (44, 664), (54, 700), (54, 726), (84, 728), (86, 740), (84, 752.4), (53, 752.4), (52, 757), (45, 758), (42, 772), (0, 772)], (0, WY, 0), (1, 0, 0), 40, 'cast_iron'), *[cyl((736, WY + 69.85 * math.sin(math.radians(60 * i + 14)), 69.85 * math.cos(math.radians(60 * i + 14))), (803, WY + 69.85 * math.sin(math.radians(60 * i + 14)), 69.85 * math.cos(math.radians(60 * i + 14))), 6, 1, 12, 'steel') for i in range(6)])
     # coil and shock absorber
     lo, hi = A(566, 338, -6), A(478, 872, -8); u = unit(hi - lo); pt = lambda d: lo + u * d; L = np.linalg.norm(hi - lo)
     P.put('coilover', *bush(lo + A(0, 6, 0), (0, 0, 1), 24, 54, 'steel_dark'), cyl(pt(24), pt(300), 27, 2, 28, 'zinc_yellow'), cyl(pt(300), pt(L - 60), 9, 0, 14, 'chrome'), lathe([(27, 0), (64, 6), (74, 10), (76, 18), (72, 18), (62, 12), (27, 10)], pt(196), u, 36, 'iron_dark'), spring(pt(210), pt(L - 58), 58, 7.2, 7.2, mat='spring'), lathe([(0, 0), (70, 0), (76, 6), (76, 20), (40, 36), (0, 38)], pt(L - 56), u, 36, 'iron_dark'), *[nut(pt(L - 24) + rot(u, a) @ (frame(u)[:, 0] * 56), u, 14, stud=9) for a in (0, 120, 240)])
@@ -91,21 +91,18 @@ def suspension():
     P.twin('lower_arm', 'lower_arm_bolts', 'lower_ball_joint', 'upper_arm', 'knuckle', 'hub', 'coilover', 'coilover_bolt', 'stabilizer_link')
 
 
-# ------------------------------------------------------------- front brakes
+# ------------------------------------------------------------- front brakes: brakes.py has their shapes
 def brakes():
-    X = TF - 92   # middle of the disc
-    P.put('front_rotor', lathe([(56, 6), (150, 6), (159.5, 6.6), (159.5, 14), (76, 14), (76, 52), (52, 52), (52, 48), (72, 48), (72, 6)], (X, WY, 0), (1, 0, 0), 72, 'rotor', 30), lathe([(100, -14), (159.5, -14), (159.5, -6.6), (150, -6), (100, -6), (100, -14)], (X, WY, 0), (1, 0, 0), 72, 'rotor', 30), *[rbox((0, 0, 0), (12.4, 40, 4), .5, 0, 'cast_iron').t(0, 134, 0).r((1, 0, 0), a).t(X, WY, 0) for a in range(0, 360, 10)])
+    import brakes as B
+    X = TF - 92; at = lambda m: m.t(X, WY, 0); c = lambda t, r, x=0: B.c(t, r, x) + A(X, WY, 0)          # X: middle of the disc
+    o = B.front_brake()
+    for n, ms in o.items(): P.put(n, *[at(m) for m in ms])
     sh = Point(0, 0).buffer(166, 24).difference(Point(0, 0).buffer(62, 16)).difference(Polygon([(0, 0), (-260, 190), (-260, -190)])); P.put('front_dust_shield', side(shapely.affinity.translate(sh, 0, WY), X - 34, X - 32.4, mat='steel_dark', b=.4))
-    # four piston caliper behind the axle
-    c = lambda a, r, x=0: A(X + x, WY + r * math.sin(math.radians(a)), -r * math.cos(math.radians(a))); arcs = lambda r, x, rr, a0=-36, a1=36, n=6: sdf.path([c(a0 + (a1 - a0) * i / n, r, x) for i in range(n + 1)], rr)
-    body = sdf.U(10, arcs(142, -42, 21), arcs(142, 40, 20), *[sdf.path([c(a, 150, -42), c(a, 174, -26), c(a, 178, 0), c(a, 174, 26), c(a, 150, 40)], 11) for a in (-34, 34)], sdf.path([c(0, 150, -42), c(0, 178, -18), c(0, 178, 18), c(0, 150, 40)], 6), *[sdf.cyl(c(a, 134, -64), c(a, 134, -30), 27, 5) for a in (-19, 19)], *[sdf.cyl(c(a, 134, 34), c(a, 134, 58), 26, 5) for a in (-19, 19)], *[sdf.path([c(a, 128, -48), c(a * 1.32, 112, -50)], 13) for a in (-34, 34)])
-    body = sdf.D(4, body, sdf.D(0, sdf.cyl((X - 23, WY, 0), (X + 23, WY, 0), 166, 1), sdf.cyl((X - 40, WY, 0), (X + 40, WY, 0), 40, 1)), sdf.box(c(0, 168), (54, 74, 60), 6)); P.put('front_caliper', sdf.skin(body, 3.6, 8000, 'cast_iron', 40), cyl(c(33, 158, -58), c(33, 170, -76), 5, 1, 12, 'steel'), lathe([(0, 0), (5.5, 0), (6.5, 4), (6.5, 9), (5, 14), (0, 15)], c(33, 171, -78), c(33, 171, -78) - c(33, 159, -59), 12, 'rubber'))
-    pad = lambda s, k: panel(Polygon([(-36, 100), (36, 100), (46, 150), (38, 158), (-38, 158), (-46, 150)]).buffer(-3).buffer(3), lambda q: np.column_stack([np.full(len(q), X + s * (25.5 if k else 20.5)), WY + q[:, 0], -q[:, 1]]), 40, .6, 5 if k else 6.4, 'steel_dark' if k else 'black_trim', turn=-s)
-    P.put('front_pads', *[q for s in (1, -1) for k in (0, 1) for q in pad(s, k)], *[q for s in (1, -1) for q in pad(-s, 1)][:0])
-    P.put('front_pad_pins', *[cyl(c(a, 158, -60), c(a, 158, 58), 3.6, .8, 12, 'steel') for a in (-13, 13)], tube(bend([c(-15, 163, 30), c(-6, 170, 30), c(6, 170, 30), c(15, 163, 30)], 8), 1.3, 8, 'steel'), side([(z, y) for z, y in ((-150, WY - 34), (-170, WY - 20), (-170, WY + 20), (-150, WY + 34), (-153, WY + 34), (-167, WY + 22), (-167, WY - 22), (-153, WY - 34))][::1], X - 12, X + 12, mat='steel', b=.2))
-    P.put('front_caliper_bolts', *[bolt(c(a * 1.32, 112, -66), (-1, 0, 0), 17, shaft=20) for a in (-34, 34)])
-    h = spline([c(-20, 140, -70), c(-24, 160, -110), A(560, 470, -150), A(470, 560, -170), A(432, 600, -190)], 8); P.put('front_brake_hose', tube(h, 6, 10, 'rubber'), cyl(c(-20, 140, -62), c(-20, 140, -76), 8, 1, 14, 'steel'), rbox((432, 604, -190), (12, 26, 22), 2, 1, 'steel_dark'))
-    P.twin('front_rotor', 'front_dust_shield', 'front_caliper', 'front_pads', 'front_pad_pins', 'front_caliper_bolts', 'front_brake_hose')
+    # rubber hose from the frame to a bracket on the knuckle, and a steel pipe from there to the caliper
+    e = A(634, 474, -54); P.put('front_brake_hose', tube(spline([e + A(0, 2, 0), e + A(-3, 34, -8), A(590, 560, -120), A(520, 604, -168), A(462, 612, -188), A(432, 604, -190)], 8), 5.6, 10, 'rubber'), cyl(e + A(0, -14, 0), e + A(0, 16, 0), 7.4, 1, 14, 'steel'), cyl(e + A(-1.4, 14, -3), e + A(-3, 28, -7), 7, 1, 14, 'steel'), rbox((432, 604, -190), (12, 26, 22), 2, 1, 'steel_dark'))
+    P.put('front_brake_hose_bracket', rbox(e + A(12, 0, 7), (34, 3, 26), 1, 1, 'zinc'), rbox(e + A(27, 5, 14), (22, 26, 3), 1, 1, 'zinc')); P.put('front_brake_hose_bolt', bolt(e + A(28, 8, 12), (0, 0, -1), 12, shaft=16))
+    q = c(6, 150, -74); P.put('front_brake_pipe', tube(bend([e + A(0, -20, 0), e + A(0, -44, -14), q + A(-22, 22, 18), q + A(-20, 0, 0), q], 12), 2.6, 9, 'steel'), nut(e + A(0, -14, 0), (0, -1, 0), 10, 11, 7, 1, 'steel', False), nut(q + A(3, 0, 0), (-1, 0, 0), 10, 12, 7, 1, 'steel', False))
+    P.twin(*o, 'front_dust_shield', 'front_brake_hose', 'front_brake_hose_bracket', 'front_brake_hose_bolt', 'front_brake_pipe')
 
 
 # ------------------------------------------------------------- steering gear
@@ -271,6 +268,7 @@ def rear_driveshaft():
 
 
 # ------------------------------------------------------------- rear axle with the locking differential
+RB_AT, REAR_OUT = (TR - 124, WY, ZR), ('rear_backing_plate', 'rear_drum', 'rear_axle_flange', 'rear_hole_plugs')          # where the left rear brake sits
 RF, RFN = RD + A(-92, 26, -132), unit(A(-.16, 0, -1)); RDR, RDN = RD + A(-86, -142, -28), unit(A(-.16, -1, -.12))
 def solid_rear_axle():
     x, y, z = RD; ban = sdf.U(30, sdf.cyl((x, y, z + 58), (x, y, z - 60), 168, 34), sdf.ball((x + 14, y, z - 44), 138, (1, 1, .82))); arm = [sdf.U(40, sdf.cone((s * 90, y, z), (s * 330, y, z), 96, 42), sdf.cyl((s * 320, y, z), (s * 690, y, z), 41, 2)) for s in (1, -1)]
@@ -290,10 +288,17 @@ def rear_axle():
     P.put('rear_diff_fill', bolt(RF + RFN * 1.8, RFN, 24, 10, True, 14, 18)); P.put('rear_diff_fill_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], RF, RFN, 28, 'alu')); P.put('rear_diff_drain', bolt(RDR + RDN * 1.8, RDN, 24, 10, True, 14, 18)); P.put('rear_diff_drain_gasket', lathe([(9.4, 0), (15.5, 0), (15.5, 1.8), (9.4, 1.8), (9.4, 0)], RDR, RDN, 28, 'alu'))
     P.put('rear_axle_breather', lathe([(0, 0), (8, 0), (8, 10), (12, 11), (12, 20), (6, 24), (0, 24)], (x + 210, y + 62, z), (0, 1, 0), 18, 'steel'), tube(spline([(x + 210, y + 84, z), (x + 220, y + 200, z + 20), (x + 330, y + 300, z + 60)], 8), 5, 8, 'rubber'))
     # brake pipes along the axle
-    for s in (1, -1): P.put('rear_brake_pipes', tube(bend([(20, y + 170, z - 50), (s * 120, y + 140, z - 56), (s * 300, y + 56, z - 30), (s * 640, y + 56, z - 26), (s * 676, y + 40, z - 40)], 24), 3, 8, 'steel_dark'), rbox((s * 300, y + 52, z - 28), (18, 14, 20), 3, 1, 'steel_dark'))
+    for s in (1, -1): P.put('rear_brake_pipes', tube(bend([(20, y + 170, z - 50), (s * 120, y + 140, z - 56), (s * 300, y + 56, z - 30), (s * 634, y + 56, z - 26), (s * 646, y + 88, z - 9), (s * (TR - 124), y + 90, z - 9)], 16), 3, 8, 'steel_dark'), nut((s * (TR - 125), y + 90, z - 9), (-s, 0, 0), 10, 12, 7, 1, 'steel', False), rbox((s * 300, y + 52, z - 28), (18, 14, 20), 3, 1, 'steel_dark'))
     P.put('rear_brake_pipes', rbox((20, y + 172, z - 48), (30, 24, 22), 4, 1, 'steel_dark'), tube(spline([(20, y + 176, z - 40), (30, y + 260, z + 10), (10, y + 300, z + 120)], 8), 6, 10, 'rubber'))
-    # drum brakes
-    P.put('rear_backing_plate', lathe([(40, 0), (140, 0), (152, 8), (152, 14), (138, 8), (40, 8), (40, 0)], (TR - 132, WY, ZR), (1, 0, 0), 60, 'iron_dark')); P.put('rear_drum', lathe([(60, 86), (62, 78), (126, 74), (134, 66), (141, 62), (143, 20), (150, 18), (150, 6), (142, 6)], (TR - 132, WY, ZR), (1, 0, 0), 64, 'cast_iron', 30), lathe([(0, 96), (52, 96), (56, 90), (56, 76)], (TR - 132, WY, ZR), (1, 0, 0), 40, 'cast_iron'), *[cyl((TR - 54, WY + 69.85 * math.sin(math.radians(60 * i - 21)), ZR + 69.85 * math.cos(math.radians(60 * i - 21))), (TR - 8, WY + 69.85 * math.sin(math.radians(60 * i - 21)), ZR + 69.85 * math.cos(math.radians(60 * i - 21))), 6, 1, 12, 'steel') for i in range(6)]); P.twin('rear_backing_plate', 'rear_drum')
+    # drum brakes: what is seen from outside. What is in the drums is in drums.py
+    import brakes as B
+    o = B.rear_brake()
+    for n in REAR_OUT: P.put(n, *[m.t(*RB_AT) for m in o[n]])
+    q = A(*RB_AT) + A(-1, 100, 10); P.put('rear_bleeder', bolt(q, (-1, .1, 0), 10, 7, False, 12, 7, 'zinc'), cyl(q + A(-6, .6, 0), q + A(-18, 1.8, 0), 3.2, .6, 12, 'zinc'), lathe([(0, -4), (5, -4), (5.4, 0), (5.4, 6), (4, 9), (0, 9.6)], q + A(-16, 1.6, 0), (-1, .1, 0), 14, 'rubber'))
+    P.put('rear_axle', side(Polygon(rrect(112, 104, 16, 4)), RB_AT[0] - 12, RB_AT[0] - .2, mat='iron_dark', b=1).t(0, WY, ZR), side(Polygon(rrect(112, 104, 16, 4)), RB_AT[0] - 12, RB_AT[0] - .2, mat='iron_dark', b=1).t(0, WY, ZR).mirror()); P.twin(*REAR_OUT, 'rear_bleeder')
+    # parking brake: one cable to each drum, from the lever in the cab
+    k = lambda z, dy: rail_at(z)[0] + A(-rail_at(z)[1] / 2 - 9, dy, 0); end = A(RB_AT[0] - 68, WY - 19, ZR + 148)
+    for s in (1, -1): f = A(s, 1, 1); P.put('parking_brake_cables', tube(spline([(60 + s * 9, 700, -1470), (60 + s * 14, 660, -1530), *([(-60, 640, -1580), (-330, 600, -1720)] if s < 0 else [(180, 560, -1660)]), k(-1900, -30) * f, k(-2350, -34) * f, k(-2800, -40) * f, k(-3100, -90) * f, (s * 480, 420, ZR + 330), end * f], 8), 5, 8, 'rubber'))
 
 
 # ------------------------------------------------------------- leaf springs, shocks
