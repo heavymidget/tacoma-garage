@@ -260,7 +260,7 @@ function openJobs() {
   leave();
   screen = openJobs; const on = underWay();
   const now = dueNow();
-  openList('jobs', 'Jobs', on.length > 0 && block('Under way', rows(on.map(jobRow))), now.length > 0 && dueBlock(now), el('div', { className: 'folds' }, ...menu.map(([name, ids]) => fold('jobs ' + name, name, ids.length, rows(ids.map(jobRow)))), insides.length > 0 && fold('inside', 'Look inside', insides.length, rows(insides.map(k => row(inside[k].name, '', () => openInside(k)))))), resetAll());
+  openList('jobs', 'Jobs', on.length > 0 && block('Under way', rows(on.map(jobRow))), now.length > 0 && dueBlock(now), el('div', { className: 'folds' }, ...menu.map(([name, ids]) => fold('jobs ' + name, name, ids.length, rows(ids.map(jobRow)))), insides.length > 0 && fold('inside', 'Look inside', Object.keys(inside).length, rows(Object.keys(inside).map(k => row(inside[k].name, '', () => openInside(k)))))), resetAll());
 }
 // ---- inside the engine, the transmission and what else can be opened: see insides.js
 const insides = kinds, inner = insidePages({ el, row, rows, fold, frame, leave, when, openPart, home, awake, browsing: () => browsing(), buttons: () => bodyButtons(), screen: f => { screen = f; }, view: () => view, live: () => live }), openInside = inner.open, within = () => live.mode === 'inside' || live.mode === 'tour';
