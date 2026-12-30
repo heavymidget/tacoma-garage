@@ -13,7 +13,7 @@ function table(p, loop) {
 }
 
 // spec: { hue, size, gap, pace, top: over everything instead of shining through faintly, lines: [{ p: points, loop, flat: points (distance from the shaft, along it) in the plane of the cut, hue, size }] }
-// rig: { on(line): 0 to 1, rate(line): turns of it for one turn of the main shaft, below 0 it runs the other way }
+// rig: { on(line): 0 to 1, rate(line): turns of it for one turn of the main shaft, below 0 it runs the other way, step(line, dt): how far it has run, if that doesn't depend on the shaft }
 export function stream(spec, rig) {
   const lines = spec.lines.flatMap(l => { const t = table(l.p, l.loop); return (l.flat ? [1, -1] : [0]).map(side => ({ ...t, l, side, n: Math.max(1, Math.round(t.L / spec.gap)), run: 0, was: -1 })); }), total = lines.reduce((a, l) => a + l.n, 0);
   const paint = more => new THREE.MeshBasicMaterial({ toneMapped: false, ...more }), near = new THREE.InstancedMesh(dart, paint(), total), far = new THREE.InstancedMesh(dart, paint({ transparent: true, opacity: spec.top ? .92 : .3, depthTest: false, depthWrite: false }), total), hue = new THREE.Color();
@@ -25,7 +25,7 @@ export function stream(spec, rig) {
   function move(turned, dt, across) {
     let i = 0;
     for (const l of lines) {
-      const on = rig.on(l.l), rate = on ? rig.rate(l.l) : 0, d = rate * spec.pace * turned / 360, most = FAST * dt; l.run += dt ? Math.max(-most, Math.min(most, d)) : d;
+      const on = rig.on(l.l), rate = on ? rig.rate(l.l) : 0, d = rig.step?.(l.l, dt) ?? rate * spec.pace * turned / 360, most = FAST * dt; l.run += dt ? Math.max(-most, Math.min(most, d)) : d;
       if (!on && !l.was) { i += l.n; continue; } l.was = on; const back = rate < 0 ? -1 : 1, gap = l.L / l.n, size = (l.l.size ?? 1) * spec.size * on;
       for (let k = 0; k < l.n; k++, i++) {
         const s = (((k * gap + l.run) % l.L) + l.L) % l.L, f = s / l.L * l.N, j = Math.min(l.N - 1, Math.floor(f)), t = f - j, a = l.at, o = j * 3, end = l.l.loop ? 1 : Math.min(1, s / .14, (l.L - s) / .14), r = size * end * 2;

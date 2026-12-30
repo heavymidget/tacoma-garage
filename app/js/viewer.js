@@ -408,7 +408,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     for (const kind in r.rig.cut) {
       const by = r.rig.whole?.includes(kind) ? plane2 : plane, planes = [by], seen = new Map(), own = base => { let c = seen.get(base); if (!c) { c = base.clone(); c.onBeforeCompile = base.onBeforeCompile; c.clippingPlanes = planes; seen.set(base, c); } return c; };
       const mark = (side, op) => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, clippingPlanes: planes, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op }), marks = [mark(THREE.BackSide, THREE.IncrementWrapStencilOp), mark(THREE.FrontSide, THREE.DecrementWrapStencilOp)];
-      for (const n of r.rig.cut[kind]) { const o = nodes[n]; if (!o) continue; o.cut = by; for (const m of o.meshes) { m.userData.cut = by; m.material = m.userData.base = own(m.userData.base); for (const k of marks) { const c = new THREE.Mesh(m.geometry, k); c.raycast = () => {}; c.renderOrder = order; m.add(c); } r.sliced.push([m, by]); } }
+      for (const n of r.rig.cut[kind]) { const o = nodes[n]; if (!o) continue; o.cut = by; for (const m of o.meshes) { m.userData.cut = by; m.userData.layer = order; m.material = m.userData.base = own(m.userData.base); for (const k of marks) { const c = new THREE.Mesh(m.geometry, k); c.raycast = () => {}; c.renderOrder = order; m.add(c); } r.sliced.push([m, by]); } }
       const face = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), I.section(kind)); face.renderOrder = order + .05; face.raycast = () => {}; face.frustumCulled = false; face.onAfterRender = q => q.clearStencil(); face.visible = false; Object.assign(face.userData, { by, kind }); scene.add(face); r.caps.push(face); order += .1;
     }
     r.extra.visible = false; den.add(r.extra); r.box = new THREE.Box3(); const v = new THREE.Vector3(); r.extra.updateMatrixWorld(true);
@@ -456,7 +456,30 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   addEventListener('pointerup', e => { const click = down && e.target === canvas && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= SLIP; down = null; if (!click) return; const r = canvas.getBoundingClientRect(); pick(e.clientX - r.left, e.clientY - r.top); });
   const named = o => { while (o && !nodes[o.name]) o = o.parent; return o; }; // meshes with several materials sit one level down
   // nearest thing on the ray that is really there: not taken off, not see-through
-  const real = h => !(within && h.object.userData.cut?.distanceToPoint(h.point) < 0), hits = list => ray.intersectObjects(list, false).filter(real); // what is cut away can't be hit
+  const wall = new THREE.Vector3(); function hits(list) {
+    if (!within) return ray.intersectObjects(list, false);
+    // what is cut away can't be hit. A ray that goes into metal through its cut face meets that metal from inside next, so it has hit the face. Of several faces in one place the one drawn last shows
+    const thin = new Set(), met = new Set(), out = [], { origin, direction } = ray.ray, far = ray.far; ray.far = Infinity; for (const m of list) if (m.userData.cut && m.material.side === THREE.FrontSide) { thin.add(m.material); m.material.side = THREE.DoubleSide; }
+    const all = ray.intersectObjects(list, false); for (const m of thin) m.side = THREE.FrontSide; ray.far = far;
+    for (const h of all) {
+      const by = h.object.userData.cut; if (!by) { out.push(h); continue; } if (by.distanceToPoint(h.point) < 0) continue; const inside = wall.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(direction) > 0;
+      if (!inside) out.push(h); else if (!met.has(h.object) && by.distanceToPoint(origin) < 0) { const t = ray.ray.distanceToPlane(by); if (t != null) out.push({ ...h, distance: t, point: ray.ray.at(t, new THREE.Vector3()), layer: h.object.userData.layer }); } met.add(h.object);
+    }
+    return out.filter(h => h.distance <= far).sort((a, b) => a.distance - b.distance || (b.layer || 0) - (a.layer || 0));
+  }
+  // places on the cut face of a small part, just inside its outline
+  function onFace(o, v) {
+    const out = [], { normal: n } = o.cut, q = [0, 1, 2].map(() => new THREE.Vector3()), w = new THREE.Vector3();
+    for (const m of o.meshes) {
+      const p = m.geometry.attributes.position, ix = m.geometry.index, all = ix ? ix.count : p.count; if (all > 6e4) continue; m.updateWorldMatrix(true, false);
+      for (let i = 0; i < all; i += 3) {
+        const d = q.map((c, k) => o.cut.distanceToPoint(c.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m.matrixWorld))); if (d[0] > 0 === d[1] > 0 && d[1] > 0 === d[2] > 0) continue;
+        const mid = [[0, 1], [1, 2], [2, 0]].filter(([a, b]) => d[a] > 0 !== d[b] > 0).map(([a, b]) => q[a].clone().lerp(q[b], d[a] / (d[a] - d[b]))); v.copy(q[1]).sub(q[0]).cross(w.copy(q[2]).sub(q[0])); v.addScaledVector(n, -v.dot(n)); if (v.lengthSq() < 1e-16) continue;
+        out.push(mid[0].add(mid[1]).multiplyScalar(.5).addScaledVector(v.normalize(), -.014).toArray());
+      }
+    }
+    return out;
+  }
   const solid = () => { const out = []; for (const n in nodes) if (nodes[n].visible && !faint(n)) for (const m of nodes[n].meshes) if (!m.userData.thin) out.push(m); return out; };
   function strike(list) { const h = hits(list)[0]; if (!h) return null; const n = named(h.object).name; return { id: owner[n] || null, point: h.point.clone(), node: n, mesh: h.object }; }
   const hitNode = (x, y) => { at.set(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2); ray.setFromCamera(at, camera); const h = hits(solid())[0]; return h ? named(h.object).name : null; };
@@ -580,6 +603,8 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
         const all = of(id).filter(o => o.visible).flatMap(cloudsOf).filter(c => c.n).map(c => { const m = [0, 0, 0]; for (let i = 0; i < c.n * 3; i++) m[i % 3] += c.p[i] / c.n; return { c, m: on(m, 0) }; }).filter(a => inside(a.m)).sort((a, b) => (Math.hypot(b.m[0] - W / 2, b.m[1] - H / 2) - Math.hypot(a.m[0] - W / 2, a.m[1] - H / 2)) * (central ? -1 : 1)); let hit = null;
         for (const { c, m } of all.slice(0, 4)) { const near = Array.from({ length: c.n }, (_, i) => i * 3).map(i => ({ i, p: on(c.p, i) })).filter(a => inside(a.p)).map(a => ({ ...a, d: Math.hypot(a.p[0] - m[0], a.p[1] - m[1]) })).sort((a, b) => a.d - b.d);
           for (let k = 0; k < near.length; k = Math.max(k + 1, Math.floor(k * 1.5))) { const { i, p } = near[k], far = v.fromArray(c.p, i).sub(camera.position).length(); ray.set(camera.position, v.divideScalar(far)); const h = hits(list)[0]; if (veil ? !h || h.distance > far : h && owner[named(h.object)?.name] === id) { hit = { id, x: p[0], y: p[1] }; break; } } if (hit) break; }
+        if (!hit && within && !within.out) { const near = of(id).filter(o => o.visible && o.cut).flatMap(o => onFace(o, v)).map(q => ({ q, p: on(q, 0) })).filter(a => inside(a.p)).map(a => ({ ...a, d: Math.hypot(a.p[0] - W / 2, a.p[1] - H / 2) })).sort((a, b) => a.d - b.d); // all that shows of it is where it is cut
+          for (let k = 0; k < near.length; k = Math.max(k + 1, Math.floor(k * 1.3))) { const { q, p } = near[k]; ray.set(camera.position, v.fromArray(q).sub(camera.position).normalize()); const h = hits(list)[0]; if (h && owner[named(h.object)?.name] === id) { hit = { id, x: p[0], y: p[1] }; break; } } }
         if (hit) found.push(hit);
       }
       return { found, busy, w, h, cell, W, H };

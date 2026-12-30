@@ -11,6 +11,8 @@ export const areas = {
   frontIn: {name: 'Inside the front differential', view: {from: [4, 14, -8], at: [0, 4, -1], wide: true}, light: {at: [0, 4, -1], turn: 0, reach: 8}},
   rearIn: {name: 'Inside the rear differential', view: {from: [5, 14, -28], at: [0, 4, -35], wide: true}, light: {at: [0, 4, -35], turn: 0, reach: 8}},
   steerIn: {name: 'Inside the power steering', view: {from: [2, 10, 24], at: [0, 6, 3], wide: true}, light: {at: [0, 6, 3], turn: 0, reach: 9}},
+  brakeFrontIn: {name: 'Inside the front brake', view: {from: [9, 6, -8], at: [7, 3.8, -0.6], wide: true}, light: {at: [7, 3.8, -0.6], turn: 160, reach: 5}},
+  brakeRearIn: {name: 'Inside the rear brake', view: {from: [14, 5, -34], at: [7, 3.8, -35.8], wide: true}, light: {at: [7, 3.8, -35.8], turn: 90, reach: 5}},
 };
 export const files = {
   base: {name: 'the engine', area: 'bay', model: 'model/base.glb.txt'},
@@ -27,5 +29,7 @@ export const files = {
   rearIn: {name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt'},
   driveIn: {name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels']},
   steerIn: {name: 'the inside of the power steering', area: 'steerIn', model: 'model/steerIn.glb.txt'},
+  brakeFrontIn: {name: 'the inside of the front brake', area: 'brakeFrontIn', model: 'model/brakeFrontIn.glb.txt'},
+  brakeRearIn: {name: 'the inside of the rear brake', area: 'brakeRearIn', model: 'model/brakeRearIn.glb.txt'},
 };
 export const first = ['body', 'wheels', 'base', 'chassis'];

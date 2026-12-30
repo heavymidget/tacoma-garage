@@ -1,9 +1,10 @@
-// Looking inside the engine and the transmission: what is there several times is built from one shape, everything is moved the way it moves in the car,
+// Looking inside the engine, the transmission and the rest: what is there several times is built from one shape, everything is moved the way it moves in the car,
 // the housings are cut open towards the camera, and everything can be taken apart. The numbers come from the car's data/inside.js, the shapes from its model files.
 import { THREE } from './scene.js';
 import { stream } from './flow.js';
 import { drive } from './drive.js';
 import { steer } from './steer.js';
+import { brakes } from './brake.js';
 
 const RAD = Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, none = () => {};
 const basis = (m, x, y, p) => m.set(x[0], y[0], 0, p[0], x[1], y[1], 0, p[1], 0, 0, x[2] ?? x[0] * y[1] - x[1] * y[0] > 0 ? 1 : -1, p[2], 0, 0, 0, 1); // axes x and y lie across the crankshaft
@@ -23,7 +24,7 @@ export function prepare(rig, g) {
   const spin = (t, a) => { M.makeTranslation(t.x, t.y, 0).multiply(R.makeRotationZ(-a * RAD)).multiply(T.makeTranslation(-t.x, -t.y, 0)).premultiply(F).multiply(back).multiply(t.home); M.decompose(t.o.position, t.o.quaternion, t.o.scale); };
   const self = { rig, F, back, copies, group, take, held, turning, spin, extra: new THREE.Group(), chains: chainsOf(rig, g, take, group) };
   self.extra.name = ''; F.decompose(self.extra.position, self.extra.quaternion, self.extra.scale);
-  Object.assign(self, { piston, planetary, drive, steer }[rig.kind](rig, self));
+  Object.assign(self, { piston, planetary, drive, steer, brake: brakes }[rig.kind](rig, self));
   const apart = takeApart(rig, self, g, kits, movers), move = self.pose; let last = 0, flow = null; const across = new THREE.Vector3(0, 1, 0), streams = {};
   self.pose = (a, dt = 0) => { move(a, dt); apart.place(); flow?.move(a - last, dt, across); last = a; };
   Object.assign(self, { gone: apart.gone, apart(k) { apart.k = k; if (self.inner) self.inner.visible = k < .02; if (flow) flow.group.visible = k < .02; },
@@ -94,7 +95,7 @@ function piston(rig, self) {
 }
 
 // ---- the face where a housing is cut: flat color with fine hatching, like a section in a drawing
-const FACES = { alu: 0xb9412f, iron: 0x74251c, plastic: 0x7d2f25, steel: 0x2c5f8f }, IDLE = 0x5b6670; // housings red, what turns in them blue. Clutches are gray, and yellow while they are closed
+const FACES = { alu: 0xb9412f, iron: 0x74251c, plastic: 0x7d2f25, steel: 0x2c5f8f, lining: 0xb9832f, rubber: 0xf08a24, boot: 0x5b6670 }, IDLE = 0x5b6670; // housings red, what turns in them blue, seals of the brakes orange. Clutches are gray, and yellow while they are closed
 export const SHUT = new THREE.Color(0xffb400), OPEN = new THREE.Color(IDLE);
 export function section(kind) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp, uniforms: { ink: { value: new THREE.Color(FACES[kind] ?? IDLE) } },

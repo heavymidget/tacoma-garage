@@ -222,9 +222,62 @@ I('siPipes', 'Steering gear pipes', 'si_pipe_r si_pipe_l', 'Two pipes from the v
 I('siTieRods', 'Tie rods', 'si_tie_l si_tie_r', 'Ball joints on the ends of the rack, and the rods that turn the wheels.', { twin: 'tieRod', on: ['siRack'] });
 I('siBoots', 'Steering gear boots', 'si_boot_l si_boot_r si_boot_clamps', 'Keep water and dirt off the rack. They have no fluid in them. If you find some, a seal behind them leaks.', { twin: 'rackBoot', on: ['siHousing'] });
 
+// ---------------- brakes: a disc in front, a drum at the rear. Both are the left one
+file = 'brakeFrontIn';
+I('bfDisc', 'Brake disc', 'bf_disc', 'Two rings of cast iron with ribs between them. The pads squeeze it and it gets hot. The ribs throw cooling air through it.', { twin: 'frontRotor', on: ['bfHub'], specs: [['New', '28.0 mm thick'], ['Worn out at', '26.0 mm thick']] });
+I('bfHub', 'Front hub', 'bf_hub', 'Turns with the wheel and carries the disc.', { twin: 'hub' });
+I('bfCaliper', 'Brake caliper', 'bf_caliper', 'Reaches over the edge of the disc, with two bores on each side. Narrow channels inside lead the fluid to all four pistons.', { twin: 'frontCaliper' });
+I('bfPistons', 'Caliper pistons', 'bf_pistons_out bf_pistons_in', 'Steel cups that the fluid pushes out. All four get the same pressure.', { on: ['bfCaliper'] });
+I('bfSeals', 'Piston seals', 'bf_seals', 'Square rubber rings in the bores. They hold the fluid back. When you let go of the pedal they spring back and pull the pistons in by a hair.', { on: ['bfCaliper'], around: ['bfPistons'] });
+I('bfBoots', 'Piston boots', 'bf_boots', 'Keep water and dirt away from the pistons. Behind a torn one the piston rusts and sticks.', { on: ['bfCaliper'], around: ['bfPistons'] });
+I('bfPads', 'Brake pads', 'bf_pad_out bf_pad_in bf_lining_out bf_lining_in', 'Steel plates with a lining that rubs on the disc. The small tab on the inner one squeals when the lining is nearly gone.', { twin: 'frontPads', on: ['bfCaliper'], specs: [['New', '11.5 mm of lining'], ['Worn out at', '1.0 mm of lining']] });
+I('bfShims', 'Pad shims', 'bf_shims_out bf_shims_in', 'Thin plates between pads and pistons. They swallow the squeal.', { twin: 'frontPadShims', on: ['bfPads'] });
+I('bfPins', 'Pad pins', 'bf_pins', 'Go through the caliper and both pads. The pads hang on them and slide along them.', { twin: 'frontPadPins', holds: ['bfPads'] });
+I('bfClip', 'Pin clip', 'bf_clip', 'A wire that locks both pins.', { twin: 'frontPadClip', holds: ['bfPins'] });
+I('bfSpring', 'Anti-rattle spring', 'bf_spring', 'Presses on both pads, so that they don’t rattle.', { twin: 'frontPadSpring', on: ['bfPins'] });
+I('bfBolts', 'Caliper bolts', 'bf_bolts', 'Hold the caliper on the steering knuckle. They take the full force of a stop.', { twin: 'frontCaliperBolts', holds: ['bfCaliper'], specs: [['Torque', '91 ft-lb (123 N·m)']] });
+I('bfJoinBolts', 'Bolts that join the caliper', 'bf_join_bolts', 'Hold its two halves together. Leave them alone, or it leaks.', { twin: 'frontCaliperJoinBolts', holds: ['bfCaliper'] });
+I('bfBleeder', 'Bleeder screw', 'bf_bleeder', 'Sits at the highest point of the caliper, because that is where air collects.', { twin: 'frontBleeder', on: ['bfCaliper'] });
+I('bfHose', 'Brake hose and pipe', 'bf_hose', 'Bring the fluid from the frame to the caliper. The rubber part bends with the steering.', { twin: 'frontBrakeHose', ends: ['bfCaliper'] });
+I('bfShield', 'Dust shield', 'bf_shield', 'Keeps stones and mud off the disc.', { twin: 'frontDustShield' });
+file = 'brakeRearIn';
+I('brDrum', 'Brake drum', 'br_drum', 'Turns with the wheel. The shoes press on it from inside.', { twin: 'rearDrum', on: ['brHub'], specs: [['New', '254 mm inside'], ['Worn out at', '256 mm inside']] });
+I('brGasket', 'Drum gasket', 'br_gasket', 'Lies between hub and drum.', { twin: 'drumGasket', on: ['brHub'] });
+I('brHub', 'Hub and axle shaft', 'br_hub', 'One piece of steel. The shaft comes from the differential, and drum and wheel sit on its studs.', { twin: 'rearHub', on: ['brBearing'] });
+I('brBearing', 'Axle bearing', 'br_bearing', 'Carries the weight of the truck on this wheel. A worn one hums while you drive.', { on: ['brCase'], around: ['brHub'] });
+I('brSeal', 'Axle seal', 'br_seal', 'A rubber lip that rubs on the shaft and keeps the gear oil in the axle. When it leaks, the oil runs into the brake.', { on: ['brCase'], around: ['brHub'] });
+I('brCase', 'Axle bearing case', 'br_case', 'Holds the bearing and the seal. Four nuts clamp it and the brake plate to the axle.', { twin: 'axleBearingCase', on: ['brAxle'] });
+I('brAxle', 'End of the rear axle', 'br_axle', 'The housing that the shaft runs in.');
+I('brPlate', 'Brake plate', 'br_plate', 'Carries everything that doesn’t turn. The shoes slide on its six raised spots.', { twin: 'rearBackingPlate', on: ['brAxle'] });
+I('brPlugs', 'Hole plugs', 'br_plugs', 'Close the hole for looking at the lining and the one for turning the star wheel.', { twin: 'rearHolePlugs', on: ['brPlate'] });
+I('brAnchor', 'Shoe anchor', 'br_anchor', 'The shoes push against it with their lower ends and swing about it.', { twin: 'shoeAnchor', on: ['brPlate'] });
+I('brCylinder', 'Wheel cylinder', 'br_cylinder', 'A short tube with a piston at each end. The fluid comes in between them.', { twin: 'wheelCylinder', on: ['brPlate'] });
+I('brPistons', 'Wheel cylinder pistons', 'br_piston_f br_piston_r', 'Pushed apart by the fluid. Each one presses on the upper end of a shoe.', { on: ['brCylinder'], ends: ['brShoeFront', 'brShoeRear'] });
+I('brCups', 'Wheel cylinder cups', 'br_cup_f br_cup_r', 'Rubber cups in front of the pistons that hold the fluid back. When they wear, fluid creeps past them into the boots.', { on: ['brCylinder'], around: ['brPistons'] });
+I('brCylBoots', 'Wheel cylinder boots', 'br_boot_f br_boot_r', 'Keep the dust out. Lift the edge of one: if fluid runs out, the cups leak.', { on: ['brCylinder'] });
+I('brCylSpring', 'Spring in the wheel cylinder', 'br_cyl_spring', 'Keeps the cups against the pistons while there is no pressure.', { on: ['brCylinder'] });
+I('brBleeder', 'Bleeder screw', 'br_bleeder', 'Lets air and old fluid out.', { twin: 'rearBleeder', on: ['brCylinder'] });
+I('brPipe', 'Brake pipe', 'br_pipe', 'Brings the fluid along the axle.', { twin: 'rearBrakePipes', ends: ['brCylinder'] });
+I('brShoeFront', 'Front shoe', 'br_shoe_f br_lining_f', 'Driving forward, the drum drags it along and presses it on harder. It does most of the work and usually wears first.', { twin: 'shoeFront', on: ['brPlate'], specs: [['New', '5.0 mm of lining'], ['Worn out at', '1.0 mm of lining']] });
+I('brShoeRear', 'Rear shoe', 'br_shoe_r br_lining_r', 'The drum pushes it away a little when you drive forward, and drags it along when you back up.', { twin: 'shoeRear', on: ['brPlate'], specs: [['New', '5.0 mm of lining'], ['Worn out at', '1.0 mm of lining']] });
+I('brHoldDowns', 'Hold-down springs', 'br_hold_f br_hold_r', 'Keep the shoes against the brake plate.', { twin: 'holdDownFront', holds: ['brShoeFront', 'brShoeRear'] });
+I('brReturnSpring', 'Shoe return spring', 'br_spring', 'Pulls both shoes back when you let go of the pedal.', { twin: 'shoeReturnSpring', ends: ['brShoeFront', 'brShoeRear'] });
+I('brThinSpring', 'Lower return spring', 'br_thin_spring', 'Helps the thick one, above the anchor.', { twin: 'shoeThinSpring', ends: ['brShoeFront', 'brShoeRear'] });
+I('brTensionSpring', 'Tension spring', 'br_tension_spring', 'Pulls the lower ends of the shoes against the anchor.', { twin: 'shoeTensionSpring', ends: ['brShoeFront', 'brShoeRear'] });
+I('brStrut', 'Strut', 'br_strut_f br_strut_r', 'Two sleeves with a bolt between them. Its length sets how close to the drum the shoes rest.', { twin: 'shoeStrut', ends: ['brShoeFront', 'brShoeRear'] });
+I('brStar', 'Star wheel', 'br_star', 'The bolt in the strut. Every tooth makes the strut a little longer and brings the shoes closer to the drum.', { twin: 'starWheel', on: ['brStrut'], specs: [['By hand', '15 notches back from where the drum locks']] });
+I('brAdjustLever', 'Automatic adjuster lever', 'br_adjust_lever', 'Follows the front shoe. When the shoe has to travel too far, the lever reaches the next tooth and turns the star wheel.', { twin: 'adjustLever', on: ['brShoeFront'] });
+I('brAdjustSpring', 'Adjuster lever spring', 'br_adjust_spring', 'Pulls the lever down on the star wheel.', { twin: 'adjustSpring', ends: ['brAdjustLever', 'brShoeFront'] });
+I('brLever', 'Parking brake lever on the shoe', 'br_lever', 'The cable pulls its lower end. Near the top it pushes the strut, with about five times the force.', { twin: 'shoeLever', on: ['brReaction'] });
+I('brReaction', 'Reaction lever', 'br_reaction', 'Carries the upper pin of the other lever and swings on the rear shoe. So the push goes to the middle of the rear shoe and to both ends of the front one.', { twin: 'reactionLever', on: ['brShoeRear'] });
+I('brCWashers', 'C-washers', 'br_c_washers', 'Lock the two levers on their pins.', { twin: 'cWashers', holds: ['brLever', 'brReaction'] });
+I('brStrutLow', 'Lower strut', 'br_strut_low', 'Takes the push of the reaction lever to the lower end of the front shoe.', { twin: 'strutLower', ends: ['brReaction', 'brShoeFront'] });
+I('brCable', 'Parking brake cable', 'br_cable', 'Comes from the lever in the cab. The spring around it pushes the lever on the shoe back.', { twin: 'shoeCable', ends: ['brLever'] });
+
 export const files = { engineIn: { name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt' }, transIn: { name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt' },
   transferIn: { name: 'the inside of the transfer case', area: 'transferIn', model: 'model/transferIn.glb.txt' }, frontIn: { name: 'the inside of the front differential', area: 'frontIn', model: 'model/frontIn.glb.txt' }, rearIn: { name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt' },
-  driveIn: { name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels'] }, steerIn: { name: 'the inside of the power steering', area: 'steerIn', model: 'model/steerIn.glb.txt' } }; // needs: no file of its own, made of copies of what is in these
+  driveIn: { name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels'] }, steerIn: { name: 'the inside of the power steering', area: 'steerIn', model: 'model/steerIn.glb.txt' },
+  brakeFrontIn: { name: 'the inside of the front brake', area: 'brakeFrontIn', model: 'model/brakeFrontIn.glb.txt' }, brakeRearIn: { name: 'the inside of the rear brake', area: 'brakeRearIn', model: 'model/brakeRearIn.glb.txt' } }; // needs: no file of its own, made of copies of what is in these
 export const areas = {
   engineIn: { name: 'Inside the engine', view: { from: [14, 14, 18], at: [0, 8, 1], wide: true }, light: { at: [0, 8, 1], turn: 0, reach: 11 } },
   transIn: { name: 'Inside the transmission', view: { from: [16, 12, -2], at: [0, 5.5, -5.5], wide: true }, light: { at: [0, 6, -5], turn: 0, reach: 11 } },
@@ -233,6 +286,8 @@ export const areas = {
   frontIn: { name: 'Inside the front differential', view: { from: [4, 14, -8], at: [0, 4, -1], wide: true }, light: { at: [0, 4, -1], turn: 0, reach: 8 } },
   rearIn: { name: 'Inside the rear differential', view: { from: [5, 14, -28], at: [0, 4, -35], wide: true }, light: { at: [0, 4, -35], turn: 0, reach: 8 } },
   steerIn: { name: 'Inside the power steering', view: { from: [2, 10, 24], at: [0, 6, 3], wide: true }, light: { at: [0, 6, 3], turn: 0, reach: 9 } },
+  brakeFrontIn: { name: 'Inside the front brake', view: { from: [9, 6, -8], at: [7, 3.8, -.6], wide: true }, light: { at: [7, 3.8, -.6], turn: 160, reach: 5 } },
+  brakeRearIn: { name: 'Inside the rear brake', view: { from: [14, 5, -34], at: [7, 3.8, -35.8], wide: true }, light: { at: [7, 3.8, -35.8], turn: 90, reach: 5 } },
 };
 // the first cylinder, cut through the middle of its front valves. What lies in front of it is left out
 const first = { cut: .427, speed: .16, from: [.08, .14, 1], near: [-1.15, 2.05, -2.3, 2], off: ['inTimingChain', 'inCamChains', 'inVvtIn', 'inVvtEx', 'inCrankGear', 'inIdler', 'inChainGuides', 'inChainArm', 'inTensioner', 'inCamTensioners', 'inPulley', 'inWaterPump', 'inOilPump', 'inActuators', 'inFrontSeal', 'inTimingCover', 'inFilterHousing', 'inFilter', 'inThermostat', 'inWaterOutlet'] };
@@ -348,4 +403,32 @@ export const views = {
       { title: 'Everything in its order', text: 'Press Finish, choose Exploded, and put it back together with the slider. If your truck loses fluid, open the job “Power steering leak”. It leads you from the wet spot to the cause.', helm: {}, out: 1, speed: .2, from: [[.62, .5, -.8], [.5, .36, -.85]] },
     ],
     note: 'Pump, hoses and steering gear sit where they are on the truck. What is in them is drawn from how Toyota builds such pumps and steering gears. Sizes, teeth and shapes are estimated.' },
+  brakes: { name: 'Brakes', corner: 'left', speed: 1400,
+    units: {
+      brakeFrontIn: { short: 'Front', name: 'Front brake', of: ['frontCaliper', 'frontRotor', 'frontPads'], from: [[.34, .36, -1], [.42, .3, -1]], fromOut: [[.8, .5, -.75], [.62, .4, -.8]], open: .155, start: 'fluid', flow: { fluid: 'Fluid', air: 'Cooling air', leak: 'Places that leak' },
+        says: { free: 'The pads just clear the disc. The seals have pulled the pistons back by a hair.', press: 'The fluid pushes all four pistons out with the same pressure. The pads squeeze the disc, the wheel slows down, and the disc gets hot.', worn: 'With thin pads the pistons sit farther out. The fluid that fills the space behind them is missing in the reservoir, so its level is lower.' },
+        marks: { leak: ['bfSeals', 'bfHose', 'bfBleeder'] },
+        names: ['bfDisc', 'bfCaliper', 'bfPads', 'bfPistons', 'bfHub', 'bfShims', 'bfPins', 'bfSeals', 'bfBoots', 'bfSpring', 'bfClip', 'bfHose', 'bfBolts', 'bfJoinBolts', 'bfBleeder', 'bfShield'],
+        groups: [['Disc and pads', ['bfDisc', 'bfHub', 'bfPads', 'bfShims', 'bfPins', 'bfClip', 'bfSpring', 'bfShield']], ['Caliper', ['bfCaliper', 'bfPistons', 'bfSeals', 'bfBoots', 'bfBolts', 'bfJoinBolts', 'bfBleeder', 'bfHose']]],
+        note: 'Disc, pads, pins and the way the caliper works follow Toyota’s manual. The shape of the caliper, its channels and the size of the pistons are estimated. The gap between pads and disc is drawn larger than it is.' },
+      brakeRearIn: { short: 'Rear', name: 'Rear brake', of: ['rearDrum', 'shoeFront', 'shoeRear', 'starWheel', 'wheelCylinder'], from: [[1, .22, .3], [1, .16, .26]], fromOut: [[.62, .55, .8], [.42, .36, 1]], open: .367, start: 'fluid', flow: { fluid: 'Fluid', hand: 'Parking brake', drag: 'Rotation', leak: 'Places that leak' },
+        says: { free: 'The springs hold the shoes back. The strut between them sets how close to the drum they rest.', press: 'The fluid pushes the two pistons apart. The shoes swing outward about their lower ends and rub on the drum.', hand: 'The cable pulls the lever forward. It pushes the front shoe through the strut and the rear shoe with its pin. No fluid is needed for that.', worn: 'Thin linings leave too much play. Each time you press the pedal now, the lever turns the star wheel by a tooth, until the play is right again.', back: 'The star wheel has made the strut longer. The shoes rest close to the drum again, although the linings are thin.' },
+        marks: { leak: ['brCups', 'brCylBoots', 'brSeal'] },
+        names: ['brDrum', 'brShoeFront', 'brShoeRear', 'brHub', 'brCylinder', 'brStar', 'brStrut', 'brReturnSpring', 'brPlate', 'brAdjustLever', 'brLever', 'brReaction', 'brStrutLow', 'brHoldDowns', 'brCable', 'brAnchor', 'brThinSpring', 'brTensionSpring', 'brAdjustSpring', 'brCase', 'brSeal', 'brBearing', 'brPistons', 'brCups', 'brGasket', 'brCWashers', 'brAxle', 'brPipe', 'brPlugs', 'brCylBoots', 'brBleeder', 'brCylSpring'],
+        groups: [['Drum and shoes', ['brDrum', 'brGasket', 'brShoeFront', 'brShoeRear', 'brHoldDowns', 'brReturnSpring', 'brThinSpring', 'brTensionSpring', 'brPlate', 'brPlugs', 'brAnchor']], ['Wheel cylinder', ['brCylinder', 'brPistons', 'brCups', 'brCylBoots', 'brCylSpring', 'brBleeder', 'brPipe']], ['Adjuster', ['brStrut', 'brStar', 'brAdjustLever', 'brAdjustSpring']], ['Parking brake', ['brCable', 'brLever', 'brReaction', 'brCWashers', 'brStrutLow']], ['Hub and axle', ['brHub', 'brBearing', 'brSeal', 'brCase', 'brAxle']]],
+        note: 'The layout follows the drawing in Toyota’s manual. Depths, the wheel cylinder’s inside, the bearing and the seal are estimated. The gap between shoes and drum is drawn larger than it is.' },
+    },
+    tour: [
+      { title: 'The front brake', text: 'You look at the left front wheel from behind. The disc turns with the wheel. The caliper reaches over its edge and holds a pad on each side, with two pistons behind each pad.', brake: {}, clear: 1, speed: .35, from: [[.34, .36, -1], [.42, .3, -1]], names: ['bfDisc', 'bfCaliper', 'bfPads', 'bfPistons'] },
+      { title: 'Pressing the pedal', text: 'The fluid comes in through the hose and reaches all four pistons at once. They push the pads against the disc from both sides, and the wheel slows down. Red shows the pressure.', brake: { pump: true }, cut: .155, flow: 'fluid', speed: .35, from: [.2, .24, -1], fit: ['bfCaliper'], names: ['bfPistons', 'bfPads', 'bfCaliper'] },
+      { title: 'Letting go', text: 'Only the seals pull the pistons back. These square rubber rings bend along when a piston moves out. When the pressure is gone they spring back and take the piston with them, by a hair. That is all the gap there is.', brake: { pump: true }, cut: .155, speed: .35, from: [.16, .16, -1], near: [-.46, 0, -1.28, .19], lit: ['bfSeals'], names: ['bfSeals', 'bfPistons', 'bfBoots'] },
+      { title: 'Where the heat goes', text: 'Braking turns the motion of the truck into heat. The disc is really two rings with ribs in between. While it turns, the ribs throw air outward like a fan and cool it from inside.', brake: { pump: true }, clear: 1, flow: 'air', speed: .45, from: [.95, .3, -.5], fit: ['bfDisc'], names: ['bfDisc'] },
+      { title: 'Worn pads', text: 'As the linings get thinner, the pistons just stay farther out, so the pedal stays high. The space behind them fills with fluid. That is why the level in the reservoir drops with the pads. At 1 mm they have to go.', brake: { worn: true }, cut: .155, speed: .35, from: [.2, .24, -1], fit: ['bfCaliper'], names: ['bfPads', 'bfPistons'] },
+      { in: 'brakeRearIn', title: 'The rear brake', text: 'At the back two shoes sit inside a drum. The wheel cylinder at the top pushes them apart until they rub on the drum. Springs pull them back when you let go.', brake: { pump: true }, cut: .367, flow: 'fluid', speed: .35, from: [[1, .16, .2], [1, .12, .2]], names: ['brShoeFront', 'brShoeRear', 'brCylinder', 'brReturnSpring', 'brDrum'] },
+      { in: 'brakeRearIn', title: 'One shoe works harder', text: 'Driving forward, the drum runs down past the front shoe and drags it along. That presses it on even harder. So the front shoe does most of the work, and it usually wears first.', brake: { pedal: .65, roll: true }, cut: .367, flow: 'drag', speed: .35, from: [1, .1, .3], fit: ['brShoeFront', 'brAnchor'], lit: ['brShoeFront'], names: ['brShoeFront', 'brAnchor'] },
+      { in: 'brakeRearIn', title: 'The star wheel', text: 'Thin linings leave too much play. When you press the pedal then, a lever drops onto the next tooth and turns the star wheel. That makes the strut longer, and the shoes rest closer to the drum again.', brake: { worn: true, pump: true }, cut: .367, speed: .35, from: [1, .5, .3], near: [.36, .52, .3, .62], lit: ['brStar'], names: ['brStar', 'brAdjustLever', 'brStrut'] },
+      { in: 'brakeRearIn', title: 'The parking brake', text: 'The cable pulls the lower end of a lever. The lever pushes the front shoe forward through the strut, and the rear shoe backward with its pin. No fluid is involved, so it holds even if a hose has burst.', brake: { hand: 1 }, cut: .367, flow: 'hand', speed: .35, from: [1, .06, .12], names: ['brCable', 'brLever', 'brStrut', 'brReaction', 'brStrutLow'] },
+      { in: 'brakeRearIn', title: 'If it is wet inside', text: 'Two things can leak into a drum. Thin, clear brake fluid creeps past the cups of the wheel cylinder. Thick gear oil gets past the seal of the axle shaft. Both ruin the linings, so find out which one it is.', brake: {}, cut: .367, flow: 'leak', speed: .2, from: [1, .14, .3], lit: ['brCups', 'brSeal'], names: ['brCups', 'brCylBoots', 'brSeal'] },
+      { in: 'brakeRearIn', title: 'Everything in its order', text: 'Press Finish, choose Exploded, and put it back together with the slider. The jobs “Front brakes” and “Rear drum brakes” take you through the real thing, step by step.', brake: {}, out: 1, speed: .2, from: [[.62, .55, .8], [.42, .36, 1]] },
+    ] },
 };

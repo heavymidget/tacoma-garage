@@ -4,7 +4,9 @@ The rear one follows the drawing of the assembled brake in Toyota's manual, meas
 from geo import *
 import sdf
 
-def turned(prof, n=72, mat='rotor', crease=30): return lathe(prof + [prof[0]], (0, 0, 0), (1, 0, 0), n, mat, crease)          # closed outline (r, x) turned round the axle
+def turned(prof, n=72, mat='rotor', crease=30):
+    """closed outline (r, x), either way round, turned round the axle"""
+    p = prof[::-1] if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(prof, prof[1:] + prof[:1])) < 0 else prof; return lathe(p + [p[0]], (0, 0, 0), (1, 0, 0), n, mat, crease)
 def holes(p, *rings):
     """outline (z, y) without holes. rings: (how many, radius of the circle that they sit on, radius of the hole, angle of the first)"""
     for n, R, r, a in rings: p = p.difference(shapely.ops.unary_union([Point(R * math.cos(t), R * math.sin(t)).buffer(r, 8) for t in np.radians(a + np.arange(n) * 360 / n)]))

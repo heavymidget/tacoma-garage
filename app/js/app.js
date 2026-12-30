@@ -363,14 +363,14 @@ function inset() { document.documentElement.style.setProperty('--bar', $('bar').
 function shutPart() { open = null; unpeek(); delete document.body.dataset.part; $('detail').hidden = true; $('detail').replaceChildren(); inset(); }
 addEventListener('resize', inset); inset();
 // every part joined to this one, and how. Each join is written down once in joins.js and shown on both parts.
-const SIDES = { through: ['Runs through', 'Runs through here'], on: ['Mounted on', 'Mounted here'], holds: ['Holds', 'Held by'], around: ['Runs around', 'Belt'] };
-const ROWS = ['Runs from and to', 'Runs from', 'Runs to', 'Runs through', 'Mounted on', 'Holds', 'Runs around', 'Mounted here', 'Line mounted here', 'Held by', 'Belt', 'Starts and ends here', 'Starts here', 'Ends here', 'Runs through here'];
+const SIDES = { through: () => ['Runs through', 'Runs through here'], on: () => ['Mounted on', 'Mounted here'], holds: () => ['Holds', 'Held by'], around: q => /belt$/i.test(q.name) ? ['Runs around', 'Belt'] : /chains?$/i.test(q.name) ? ['Runs around', 'Chain'] : ['Sits around', 'Around it'] }; // seals, bearings and sleeves don't run
+const ROWS = ['Runs from and to', 'Runs from', 'Runs to', 'Runs through', 'Mounted on', 'Holds', 'Runs around', 'Sits around', 'Mounted here', 'Line mounted here', 'Held by', 'Belt', 'Chain', 'Around it', 'Starts and ends here', 'Starts here', 'Ends here', 'Runs through here'];
 function joined(id) {
   const p = parts[id], all = [], line = q => (q.specs || []).some(([k]) => /^Runs /.test(k)), runs = (q, k) => q.from === k ? q.to === k ? 'Runs from and to' : 'Runs from' : q.to === k && 'Runs to';
   for (const k in parts) {
     const q = parts[k]; if (q.hidden || k === id || (browsing() || live.mode === 'circuit') && absent(k)) continue; let how = null; // not on the car now
     if (p.ends?.includes(k) || q.ends?.includes(id)) how = runs(p, k) || { 'Runs from and to': 'Starts and ends here', 'Runs from': 'Starts here', 'Runs to': 'Ends here' }[runs(q, id)] || (p.ends?.includes(k) ? 'Runs to' : 'Ends here');
-    else for (const r in SIDES) how ||= p[r]?.includes(k) ? SIDES[r][0] : q[r]?.includes(id) && SIDES[r][1];
+    else for (const r in SIDES) how ||= p[r]?.includes(k) ? SIDES[r](p)[0] : q[r]?.includes(id) && SIDES[r](q)[1];
     if (how) all.push({ id: k, how, at: ROWS.indexOf(how === 'Mounted here' && line(q) ? 'Line mounted here' : how) + (p.on || p.around || []).indexOf(k) / 100, unsure: (p.specs || []).some(([name, , c]) => name === how && c) });
   }
   return all.sort((a, b) => a.at - b.at);

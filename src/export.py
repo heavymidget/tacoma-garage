@@ -9,7 +9,7 @@ from embreex.mesh_construction import TriangleMesh
 F32 = np.float32; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
 import engine, bay, body, chassis, wheels, cabin, shop, drums
 FILES = {'base': Parts({**engine.P, **bay.P}), 'chassis': chassis.P, 'body': body.P, 'wheels': wheels.P, 'cabin': cabin.P, 'shop': shop.P, 'drums': drums.P}
-INSIDE = {'engineIn': 'engine_in', 'transIn': 'trans_in', 'driveIn': 'drive_in', 'transferIn': 'transfer_in', 'frontIn': 'axles_in.FRONT', 'rearIn': 'axles_in.REAR', 'steerIn': 'steer_in'}       # the view inside: file, and the module (or what in it) that has P, KIT and RIG. Loaded by the app only when it is asked for
+INSIDE = {'engineIn': 'engine_in', 'transIn': 'trans_in', 'driveIn': 'drive_in', 'transferIn': 'transfer_in', 'frontIn': 'axles_in.FRONT', 'rearIn': 'axles_in.REAR', 'steerIn': 'steer_in', 'brakeFrontIn': 'brake_in.FRONT', 'brakeRearIn': 'brake_in.REAR'}       # the view inside: file, and the module (or what in it) that has P, KIT and RIG. Loaded by the app only when it is asked for
 LONG = {**{k: 48 for k in INSIDE}, 'base': 70, 'chassis': 95, 'body': 160, 'wheels': 200, 'cabin': 120, 'shop': 200, 'drums': 95}
 NEVER = {'tensioner_pin', 'oil_drain_plug', 'obd_jumper', 'drain_valve_clip'}                      # not on the truck, or in another part's place
 BRAKES = {*[n + s for s in ('', '_r') for n in ('front_rotor', 'front_caliper', 'front_caliper_bolts', 'front_caliper_join_bolts', 'front_bleeder', 'front_pads', 'front_pad_shims', 'front_pad_pins', 'front_pad_clip', 'front_pad_spring')], *drums.P}          # only seen with the wheels and drums off

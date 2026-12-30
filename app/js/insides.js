@@ -1,9 +1,10 @@
 // The pages of "Look inside": a tab for each machine, how it is opened, what runs through it, its gears, and its guided tour.
-// The texts, gears and tours come from the car's data/inside.js, the 3D view does the rest (viewer.js, inside.js, flow.js, drive.js, steer.js)
+// The texts, gears and tours come from the car's data/inside.js, the 3D view does the rest (viewer.js, inside.js, flow.js, drive.js, steer.js, brake.js)
 import { files, parts, areas, car, inside } from './car.js';
 import { STROKES } from './inside.js';
 import { road, tied, wheels } from './drive.js';
 import { helm } from './steer.js';
+import { brake } from './brake.js';
 import { createNames } from './names.js';
 
 // `units`: everything that can be opened, by the name of its model file. A tab holds one of them, or several that belong together
@@ -47,7 +48,7 @@ export function insidePages(app) {
     // what runs through it
     const flows = v.flow && el('div', { id: 'flows', className: 'shut' }, el('span', { textContent: 'Show' }), ...Object.entries(v.flow).map(([k, textContent]) => { const dot = el('i'), b = el('button', { on: () => { all.flow = all.flow === k ? null : k; for (const x of flows.querySelectorAll('button')) press(x, x === b && !!all.flow); view()?.flow(all.flow); point(); } }, dot, textContent); const { hue, cold } = rig.flow[k]; dot.style.background = cold ? `linear-gradient(90deg,${hex(hue)} 50%,${hex(cold)} 50%)` : hex(hue); return press(b, all.flow === k); }));
     function point() { if (!v.marks) return; called = at.mode !== 'out' && v.marks[all.flow] || null; view()?.point(called || []); } // what a flow is about, like the seals that can leak
-    const [range, ...road4] = rig.kind === 'drive' ? driving(v) : rig.kind === 'steer' ? steering(v, kind, all, live) : [], more = v.gears ? gears(v, rig, all, live) : rig.cylinders ? strokes(kind, rig, live) : [];
+    const [range, ...road4] = rig.kind === 'drive' ? driving(v) : rig.kind === 'steer' ? steering(v, kind, all, live) : rig.kind === 'brake' ? braking(v, kind, rig, live) : [], more = v.gears ? gears(v, rig, all, live) : rig.cylinders ? strokes(kind, rig, live) : [];
     $('sheet').replaceChildren(...[tabs, sub, range, opening, ...road4, motion, flows, ...more, el('div', { className: 'folds' }, ...v.groups.map(([name, ids]) => fold('inside ' + kind + name, name, ids.length, rows(ids.map(id => row(parts[id].name, '', () => app.openPart(id))))))), el('p', { className: 'note', textContent: v.note })].filter(Boolean)); opened();
     when(kind, () => { show(kind, how(at)); if (v.gears) { view().shift(all.gear, true); live.show(); } view().hub(true); view().flow(at.mode === 'out' ? null : all.flow); point(); pace(); app.buttons(); if (part) app.openPart(part); });
   }
@@ -84,11 +85,19 @@ export function insidePages(app) {
     live.turn = () => { const r = view().rigOf(kind); if (!r) return; const { push } = r.wheel(), say = !all.run ? 'off' : push > .3 ? 'left' : push < -.3 ? 'right' : 'still'; wheel.style.transform = `rotate(${-r.at('hand')}deg)`; if (say !== was) { was = say; line.textContent = v.says[say]; } };
     return [null, el('div', { className: 'slide helm' }, wheel, el('span', { textContent: 'Left' }), box, el('span', { textContent: 'Right' })), line];
   }
+  // the brakes: the pedal, the parking brake of a drum, thin linings, and what happens right now
+  function braking(v, kind, rig, live) {
+    const line = el('p', { id: 'does' }), drum = rig.type === 'drum'; let was; if (brake.pump) Object.assign(brake, { pump: false, pedal: 0 });
+    const box = slider('Brake pedal, how far it is pressed', brake.pedal, k => { brake.pump = false; brake.pedal = k; pump(); view()?.hub(); }), flip = (textContent, key) => { const b = el('button', { textContent, on: () => { brake[key] = typeof brake[key] === 'boolean' ? !brake[key] : +!brake[key]; if (key === 'pump' && !brake.pump) brake.pedal = 0; press(b, !!brake[key]); view()?.hub(); } }); return press(b, !!brake[key]); };
+    const beat = flip('Pump', 'pump'), pump = () => press(beat, brake.pump);
+    live.turn = () => { const r = view().rigOf(kind); if (!r) return; const n = r.now(); if (brake.pump) { box.value = n.pedal; box.style.setProperty('--at', n.pedal * 100 + '%'); } const say = n.worn > .5 && v.says.worn && n.hand < .3 ? drum && n.gap < 1.12 ? 'back' : 'worn' : n.hand > .3 ? 'hand' : n.press > .02 || n.pedal > .4 ? 'press' : 'free'; if (say !== was) { was = say; line.textContent = v.says[say]; } };
+    return [null, el('label', { className: 'slide' }, el('span', { textContent: 'Pedal' }), box), group('ways', 'Brake', beat, ...(drum ? [flip('Parking brake', 'hand')] : []), flip(drum ? 'Worn linings' : 'Worn pads', 'worn')), line];
+  }
   // puts the machine on show, or back to how the page has it after a tour
   function show(kind, to) { const now = view().insideNow(); if (now?.key !== kind) { view().enter(kind); view().inside(kind, units[kind].from, to); } else if (now.lit.length || now.toured) { now.toured = false; view().stop({ ...to, from: units[kind].from }); } view().pause(false); }
 
   // ---- the guided tour: one place after the other, with a short text to each. A stop can be `in` another unit of the same tab
-  let playing = false, timer = 0, before = null; const halt = () => { clearTimeout(timer); playing = false; if (before) { Object.assign(road, before[0]); Object.assign(helm, before[1]); before = null; } };
+  let playing = false, timer = 0, before = null; const halt = () => { clearTimeout(timer); playing = false; if (before) { [road, helm, brake].forEach((x, k) => Object.assign(x, before[k])); before = null; } };
   function tour(from, i = 0) {
     app.leave(); clearTimeout(timer); const { tour: list, tab } = units[from], s = list[i], kind = s.in || from, v = units[kind], last = i === list.length - 1, end = () => { halt(); open(shared[tab]?.unit || from); }, to = k => k < 0 || k >= list.length ? end() : tour(from, k);
     app.screen(() => tour(from, i)); app.frame({ mode: 'tour', title: inside[tab].name + ', guided tour', up: [inside[tab].name, end], count: `${i + 1} of ${list.length}`, section: '', far: (i + 1) / list.length }); const live = app.live(); Object.assign(live, { kind, next: () => to(i + 1), back: () => to(i - 1) }); app.awake(true);
@@ -97,7 +106,7 @@ export function insidePages(app) {
     $('sheet').replaceChildren(el('div', { id: 'now' }, el('p', { id: 'do', textContent: s.title }), el('p', { textContent: s.text })), el('nav', { className: 'tour' }, play, el('button', { textContent: 'Back', on: live.back, title: 'Left arrow key' }), el('button', { className: 'go', textContent: last ? 'Finish' : 'Next', on: live.next, title: 'Right arrow key' })));
     called = s.names || (s.out ? v.names : s.lit) || [];
     when(kind, () => {
-      if (view().insideNow()?.key !== kind) show(kind, {}); view().insideNow().toured = true; if (s.gear) view().shift(s.gear); if (s.road || s.helm) { before ||= [{ ...road }, { ...helm }]; if (s.road) Object.assign(road, { range: '2H', lock: false, way: 'straight' }, s.road); else Object.assign(helm, { to: 0, sweep: false }, s.helm); view().hub(); }
+      if (view().insideNow()?.key !== kind) show(kind, {}); view().insideNow().toured = true; if (s.gear) view().shift(s.gear); if (s.road || s.helm || s.brake) { before ||= [road, helm, brake].map(x => ({ ...x })); if (s.road) Object.assign(road, { range: '2H', lock: false, way: 'straight' }, s.road); else if (s.helm) Object.assign(helm, { to: 0, sweep: false }, s.helm); else Object.assign(brake, { pedal: 0, hand: 0, worn: false, pump: false, roll: false }, s.brake); view().hub(); }
       view().flow(s.flow || null); view().turn(quiet || s.speed === 0 ? 0 : v.speed * (s.speed ?? .3) ** 2); view().pause(false); view().stop(s); app.buttons(); next();
     });
   }
