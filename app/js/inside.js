@@ -1,6 +1,7 @@
 // Looking inside the engine and the transmission: what is there several times is built from one shape, everything is moved the way it moves in the car,
-// and the housings are cut open towards the camera. The numbers come from the car's data/inside.js, the shapes from its model files.
+// the housings are cut open towards the camera, and everything can be taken apart. The numbers come from the car's data/inside.js, the shapes from its model files.
 import { THREE } from './scene.js';
+import { stream } from './flow.js';
 
 const RAD = Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, none = () => {};
 const basis = (m, x, y, p) => m.set(x[0], y[0], 0, p[0], x[1], y[1], 0, p[1], 0, 0, x[2] ?? x[0] * y[1] - x[1] * y[0] > 0 ? 1 : -1, p[2], 0, 0, 0, 1); // axes x and y lie across the crankshaft
@@ -12,15 +13,33 @@ export function prepare(rig, g) {
   const F = frameOf(rig), back = F.clone().invert(), take = n => { const o = g.children.find(c => c.name === n); if (o) g.remove(o); return o; };
   const group = name => { const o = new THREE.Group(); o.name = name; F.decompose(o.position, o.quaternion, o.scale); g.add(o); return o; };
   // the same shape in several places; each copy is moved by its own matrix
-  function copies(name, n) { const shape = take(name), o = group(name), list = []; for (let i = 0; i < n; i++) { const c = new THREE.Group(); c.matrixAutoUpdate = false; c.add(shape.clone()); c.children[0].name = ''; o.add(c); list.push(c.matrix); } return list; }
-  const held = (n, x, y, more) => { const o = g.children.find(c => c.name === n); return { id: n, o, home: new THREE.Matrix4().compose(o.position, o.quaternion, o.scale), x, y, ...more }; };
+  function copies(name, n) { const shape = take(name), o = group(name), list = []; for (let i = 0; i < n; i++) { const c = new THREE.Group(); c.matrixAutoUpdate = false; c.userData.i = i; c.add(shape.clone()); c.children[0].name = ''; o.add(c); list.push(c.matrix); } return kits[name] = list; }
+  const kits = {}, movers = new Set(), held = (n, x, y, more) => { const o = g.children.find(c => c.name === n); movers.add(o); return { id: n, o, home: new THREE.Matrix4().compose(o.position, o.quaternion, o.scale), x, y, ...more }; };
   const turning = Object.entries(rig.turn || {}).map(([n, v]) => { const [x, y, k, at] = Array.isArray(v) ? v : [0, 0]; return held(n, x, y, { k, at, with: v }); });
   const M = new THREE.Matrix4(), R = new THREE.Matrix4(), T = new THREE.Matrix4();
   // turn something about its own axis along the crankshaft by an angle in degrees, clockwise as seen from the front
   const spin = (t, a) => { M.makeTranslation(t.x, t.y, 0).multiply(R.makeRotationZ(-a * RAD)).multiply(T.makeTranslation(-t.x, -t.y, 0)).premultiply(F).multiply(back).multiply(t.home); M.decompose(t.o.position, t.o.quaternion, t.o.scale); };
   const self = { rig, F, back, copies, group, take, held, turning, spin, extra: new THREE.Group(), chains: chainsOf(rig, g, take, group) };
   self.extra.name = ''; F.decompose(self.extra.position, self.extra.quaternion, self.extra.scale);
-  Object.assign(self, rig.kind === 'piston' ? piston(rig, self) : planetary(rig, self)); self.pose(self.start || 0); return self;
+  Object.assign(self, rig.kind === 'piston' ? piston(rig, self) : planetary(rig, self));
+  const apart = takeApart(rig, self, g, kits, movers), move = self.pose; let last = 0, flow = null; const across = new THREE.Vector3(0, 1, 0), streams = {};
+  self.pose = (a, dt = 0) => { move(a, dt); apart.place(); flow?.move(a - last, dt, across); last = a; };
+  Object.assign(self, { gone: apart.gone, apart(k) { apart.k = k; if (self.inner) self.inner.visible = k < .02; if (flow) flow.group.visible = k < .02; },
+    // which flow is on show. `way`: the direction that the cut looks in, so that what is drawn in its plane faces the camera
+    show(name) { if (flow) self.extra.remove(flow.group); flow = name && rig.flow?.[name] ? streams[name] ||= stream(rig.flow[name], self.runs) : null; if (flow) { self.extra.add(flow.group); flow.group.visible = apart.k < .02; flow.move(0, 0, across); } }, flowing: () => flow, face(way) { const x = Math.abs(way.y) > .5 ? 1 : 0; if (across.x !== x) { across.set(x, 1 - x, 0); flow?.move(0, 0, across); } } });
+  self.pose(self.start || 0); return self;
+}
+
+// ---- taken apart: every object has a way to go, and its own part of the slider: [x, y, z, from, to]. Shapes that are there several times go along the axes of their row of cylinders
+function takeApart(rig, self, g, kits, movers) {
+  const R = new THREE.Matrix3().setFromMatrix4(self.F), list = [], of = new Map();
+  for (const [n, [x, y, z, from, to]] of Object.entries(rig.apart || {})) { const o = g.children.find(c => c.name === n); if (!o) continue; const kit = self.rows?.[n] && kits[n], w = { o, from, to, home: o.position.clone(), kit, moves: movers.has(o) }; w.ways = kit ? kit.map((_, i) => new THREE.Vector3(...self.rows[n](i, [x, y, z]))) : [new THREE.Vector3(x, y, z).applyMatrix3(R)]; list.push(w); of.set(o, w); }
+  const out = { k: 0, place, gone }, part = w => { const t = Math.min(1, Math.max(0, (out.k - w.from) / (w.to - w.from))); return t * t * (3 - 2 * t); };
+  // called after everything has been put where it is in the running machine
+  function place() { for (const w of list) { const t = part(w); if (w.kit) { if (t) w.kit.forEach((m, i) => { const e = m.elements, v = w.ways[i]; e[12] += v.x * t; e[13] += v.y * t; e[14] += v.z * t; }); } else { if (!w.moves) w.o.position.copy(w.home); if (t) w.o.position.addScaledVector(w.ways[0], t); } } }
+  // how far a mesh of an object is from its place, in the units of the scene
+  function gone(o, m, v) { const w = of.get(o); if (!w) return v.set(0, 0, 0); if (!w.kit) return v.copy(w.ways[0]).multiplyScalar(part(w)); let c = m; while (c && c.userData.i === undefined) c = c.parent; return v.copy(w.ways[c?.userData.i ?? 0]).multiplyScalar(part(w)).applyMatrix3(R); }
+  return out;
 }
 
 // ---- chains: links that run along a closed line. The mesh from the file only stands in for them when a tap has to hit something
@@ -48,13 +67,14 @@ function piston(rig, self) {
   // from a bank's own axes (e: across, + to the exhaust; v: along the cylinders) to the engine's
   const place = (s, e, v, z) => { const c = Math.cos(lean * RAD), q = Math.sin(lean * RAD) * s, u = s * e; return [u * c + v * q, -u * q + v * c, z]; }, dir = (s, e, v) => place(s, e, v, 0).slice(0, 2);
   const lift = (v, x) => { const k = Math.abs(wrap(x - v.mid + rig.cycle / 2, rig.cycle) - rig.cycle / 2) / v.half; return k < 1 ? v.lift * Math.cos(k * Math.PI / 2) ** 2 : 0; };
-  const still = new THREE.Matrix4();
+  const inner = new THREE.Group(); self.extra.add(inner);
   // what is in the cylinders: a column of gas between piston and head in the color of its stroke, and the spark
-  const gas = C.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rig.bore - .012, rig.bore - .012, 1, 40, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.raycast = none; m.renderOrder = 3; self.extra.add(m); return m; });
-  const spark = C.map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, depthWrite: false, toneMapped: false })); m.raycast = none; m.renderOrder = 4; m.position.fromArray(place(c.side, 0, rig.top + .06, c.z)); self.extra.add(m); return m; });
-  C.forEach((c, i) => { let j = i * 4; for (const k of ['in', 'ex']) for (const z of [-1, 1]) { const v = valves[k], x = dir(c.side, 1, 0), y = dir(c.side, 0, 1); basis(lash[j++], x, y, place(c.side, v.pivot[0], v.pivot[1], c.z + z * v.gap)); } });
+  const gas = C.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rig.bore - .012, rig.bore - .012, 1, 40, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.raycast = none; m.renderOrder = 3; inner.add(m); return m; });
+  const spark = C.map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, depthWrite: false, toneMapped: false })); m.raycast = none; m.renderOrder = 4; m.position.fromArray(place(c.side, 0, rig.top + .06, c.z)); inner.add(m); return m; });
+  const adjusters = () => C.forEach((c, i) => { let j = i * 4; for (const k of ['in', 'ex']) for (const z of [-1, 1]) { const v = valves[k], x = dir(c.side, 1, 0), y = dir(c.side, 0, 1); basis(lash[j++], x, y, place(c.side, v.pivot[0], v.pivot[1], c.z + z * v.gap)); } });
+  let now = 0; const rows = Object.fromEntries([...kit.rod, ...kit.piston].map(k => [k, i => C[i].side]).concat(kit.valve.map(k => [k, i => C[i >> 1].side]), [...kit.spring, ...kit.rocker, ...kit.lash].map(k => [k, i => C[i >> 2].side])).map(([k, side]) => [k, (i, v) => place(side(i), ...v)]));
   function pose(a) {
-    for (const t of self.turning) self.spin(t, a * t.k + t.at); for (const c of self.chains) c.pose(a);
+    now = a; adjusters(); for (const t of self.turning) self.spin(t, a * t.k + t.at); for (const c of self.chains) c.pose(a);
     C.forEach((c, i) => {
       const s = c.side, th = (c.pin + a - lean * s) * RAD, u = r * Math.sin(th), w = r * Math.cos(th), up = w + Math.sqrt(l * l - u * u), big = [Math.sin((c.pin + a) * RAD) * r, Math.cos((c.pin + a) * RAD) * r, c.z], y = dir(s, -u / l * s, (up - w) / l);
       for (const k of rods) basis(k[i], [y[1], -y[0]], y, big); const x = dir(s, 1, 0), v = dir(s, 0, 1); for (const k of pistons) { basis(k[i], x, v, place(s, 0, up, c.z)); if (s < 0) k[i].elements[10] = -1; }
@@ -68,7 +88,7 @@ function piston(rig, self) {
       }
     });
   }
-  return { pose, strokeOf: (i, a) => STROKES[Math.floor(wrap(a - C[i].fire, rig.cycle) / 180)] };
+  return { pose, inner, rows, runs: { on: l => l.gate ? Math.min(1, lift(valves[l.gate[1]], wrap(now - C[l.gate[0]].fire, rig.cycle)) / valves[l.gate[1]].lift * 1.6) : 1, rate: () => 1 }, strokeOf: (i, a) => STROKES[Math.floor(wrap(a - C[i].fire, rig.cycle) / 180)] };
 }
 
 // ---- the face where a housing is cut: flat color with fine hatching, like a section in a drawing
@@ -103,6 +123,6 @@ function planetary(rig, self) {
     for (const t of self.turning) self.spin(t, at[t.with] + turned); self.spin(ring, (at.engine + turned) * rig.pump.ratio); self.spin(pawl, rig.pawl.deg * soft(park));
     rig.sets.forEach((s, i) => s.start.forEach((b, j) => { const p = (j * 360 / s.start.length - at[s.carrier] - turned) * RAD, q = (b - own[i] - turned) * RAD, x = [Math.cos(q), Math.sin(q)]; basis(kits[i][j], x, [-x[1], x[0]], [Math.cos(p) * s.R, Math.sin(p) * s.R, s.z]); }));
   }
-  return { pose, busy: () => mix < 1 || Math.abs(park - (gear === 'P' ? 1 : 0)) > .001 || Math.abs(miss()) > .02, gear: () => gear, ratio: g => 1 / speeds(rig, g).output,
+  return { pose, runs: { on: l => !l.on || l.on.includes(gear) ? 1 : 0, rate: () => 1 }, busy: () => mix < 1 || Math.abs(park - (gear === 'P' ? 1 : 0)) > .001 || Math.abs(miss()) > .02, gear: () => gear, ratio: g => 1 / speeds(rig, g).output,
     shift(g) { from = Object.fromEntries(Object.keys(now).map(m => [m, rate(m)])); now = speeds(rig, g); gear = g; mix = 0; } };
 }

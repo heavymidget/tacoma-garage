@@ -177,9 +177,56 @@ def castings():
     put('tr_case', sdf.skin(sdf.D(2.4, out.solid_case(), *holes), 3.2, 46000, 'cast_alu2', 60, snap=3, agg=6, crumbs=600), *[bolt((x, y, ZB - 34), (0, 0, -1), 14) for x, y in out.BELL])
     put('tr_bearing', ring_(20.7, 26, -1174, -1162, 'steel', 44), ring_(35, 41, -1174, -1162, 'steel', 48), *[ball((30.5 * math.cos(a), 30.5 * math.sin(a), -1168), 4.6, 12, 'chrome') for a in np.arange(12) * pi / 6])
     # pistons that press the brakes together, in the case
-    put('tr_brake_pistons', turn([(74, -918), (95, -918), (95, -936), (85, -936), (85, -926), (74, -926)][::-1], 64, 'cast_alu2'), turn([(70, -971), (95, -971), (95, -989), (76, -989), (76, -980), (70, -980)][::-1], 64, 'cast_alu2'), turn([(63, -1133.6), (77, -1133.6), (77, -1150), (56, -1150), (56, -1143), (63, -1143)], 60, 'cast_alu2'))
+    put('tr_brake_piston_1', turn([(74, -918), (95, -918), (95, -936), (85, -936), (85, -926), (74, -926)][::-1], 64, 'cast_alu2')); put('tr_brake_piston_3', turn([(70, -971), (95, -971), (95, -989), (76, -989), (76, -980), (70, -980)][::-1], 64, 'cast_alu2')); put('tr_brake_piston_2', turn([(63, -1133.6), (77, -1133.6), (77, -1150), (56, -1150), (56, -1143), (63, -1143)], 60, 'cast_alu2'))
     pan = [m for m in out.P['trans_pan']]; P['tr_pan'] = [tray(pan[0], 1.8), *pan[1:]]; g = Polygon(rrect(280, 392, 30, 6)); put('tr_pan', flat(shapely.affinity.translate(g.buffer(-.6).difference(Polygon(rrect(236, 350, 24, 6))), 0, (ZT0 + ZT1) / 2 - 8), -128.6, -125.6, mat='gasket', b=.3))
     for n in ('trans_drain', 'trans_overflow'): P.put('tr_pan', *out.P[n])
+
+
+# taken apart along the shaft, from front to back: what stays together, and the room it needs there (z from, to)
+ROW = [('tr_flexplate', -612, -591), ('tr_conv_cover', -684, -606), ('tr_lockup', -643, -620), ('tr_turbine', -681, -632), ('tr_stator tr_stator_clutch', -695, -668), ('tr_conv_pump', -778, -682), ('tr_pump_body', -776, -758), ('tr_pump_gear tr_pump_ring', -776, -766), ('tr_pump_cover', -824, -776),
+       ('tr_input_shaft', -828, -752), ('tr_C2_drum', -904, -806), ('tr_C2_piston', -859, -833), ('tr_C1_drum', -884, -827), ('tr_C1_piston', -868, -834), ('tr_C1_discs tr_C1_plates', -873, -845), ('tr_C1_hub', -884, -842), ('tr_C2_discs tr_C2_plates', -889, -860), ('tr_C2_hub', -935, -858),
+       ('tr_sun_shell', -960, -901), ('tr_sun_f', -1023, -989), ('tr_brake_piston_1', -936, -918), ('tr_B1_discs tr_B1_plates', -966, -938), ('tr_B1_hub', -989, -936), ('tr_carrier_f tr_planet_f', -1029, -985), ('tr_ring_f', -1030, -990), ('tr_brake_piston_3', -989, -971), ('tr_B3_discs tr_B3_plates', -1013, -991), ('tr_ring_c', -1075, -1029),
+       ('tr_mid_shaft', -1128, -1000), ('tr_sun_c', -1064, -1039), ('tr_carrier_c tr_planet_c', -1070, -1036), ('tr_F1', -1073, -1042), ('tr_F1_inner tr_ring_r', -1130, -1040), ('tr_B2_discs tr_B2_plates', -1130, -1097), ('tr_brake_piston_2', -1150, -1133), ('tr_sun_r', -1121, -1092), ('tr_carrier_r tr_planet_r', -1128, -1088), ('tr_output tr_park_gear tr_pawl tr_pawl_rod', -1300, -1129), ('tr_case tr_bearing', -1354, -594)]
+def apart(gap=17):
+    """how far each goes, in 10 cm, and between which places of the slider: what sits farther out goes first"""
+    out_ = {}; z, to = 0, []
+    for names, a, b in ROW: to.append(z - b); z -= b - a + gap
+    keep = [n for n, *_ in ROW].index('tr_ring_f'); mid = to[keep]          # this one stays where it is
+    for i, ((names, a, b), t) in enumerate(zip(ROW, to)):
+        far = abs(i - keep) / (keep if i < keep else len(ROW) - 1 - keep); t0 = .5 * (1 - far)
+        for n in names.split(): out_[n] = [-.7 if 'pawl' in n else 0, 0, round((t - mid) / 100, 3), round(t0, 3), round(t0 + .5, 3)]
+    for n, y in (('tr_pan', -4.6), ('tr_strainer', -3.3), ('tr_solenoids', -2.2), ('tr_valve_body', -2.2)): out_[n] = [0, y, out_['tr_case'][2], 0, .5]
+    return out_
+
+
+# the way of the drive, as places (r, z) from the shaft outwards. It lies in the plane of the cut, on both sides of the shaft
+WAY = dict(engine=[(20, -600), (112, -604), (134, -614), (142.5, -640), (142.5, -688), (132, -708), (118, -712), (112, -696), (116, -668), (118, -656), (96, -646), (58, -643), (14, -640), (5, -648), (5, -800)],
+           c1=[(5, -800), (6, -814), (22, -822), (40, -829), (58, -830), (65, -842), (65, -858), (57, -860), (46, -860), (44, -878), (24, -882), (5, -886), (5, -930)], c2=[(5, -800), (12, -812), (34, -808), (62, -808), (68, -827), (87, -830), (87, -874), (78, -875), (69, -875), (66, -897), (30, -898), (21, -906), (21, -1034), (34.7, -1040)],
+           shell=[(5, -800), (12, -812), (34, -808), (62, -808), (68, -827), (87, -830), (87, -900), (64, -906), (32, -930), (27.5, -940), (27.5, -990), (31, -1007), (44, -1007), (44, -1026), (50, -1032), (52.5, -1040), (50, -1052), (34.7, -1052)],
+           sun_r=[(5, -930), (5, -1104), (15, -1107), (36.3, -1107)], sun_c=[(5, -930), (5, -1049), (15, -1052), (34.7, -1052)], carrier=[(34.7, -1052), (34.7, -1068), (38, -1076), (42, -1084), (58, -1086), (57, -1107), (36.3, -1107)], ring=[(34.7, -1040), (34.7, -1068), (38, -1076), (42, -1084), (58, -1086), (57, -1107), (36.3, -1107)],
+           back=[(34.7, -1052), (17, -1052), (5, -1058), (5, -1104), (15, -1107), (36.3, -1107)], planets=[(34.7, -1040), (34.7, -1052)], end=[(36.3, -1107), (36.3, -1127), (16, -1132), (5, -1140), (5, -1340)], drum1=[(5, -800), (6, -814), (22, -822), (40, -829), (58, -830), (65, -842), (65, -870)], drum2=[(5, -800), (12, -812), (34, -808), (62, -808), (68, -827), (87, -830), (87, -896)])
+DRIVE = {'1': ['engine', 'c1 sun_r end'], '2': ['engine', 'c1', 'sun_r end', 'sun_c carrier'], '3': ['engine', 'c1', 'sun_r end', 'sun_c carrier', 'shell'], '4': ['engine', 'c1 sun_r end', 'c2 ring'], '5': ['engine', 'c2 ring end', 'shell back'], '6': ['engine', 'c2 ring end', 'planets back'], 'R': ['engine', 'shell back end'], 'P': ['engine', 'drum1', 'drum2'], 'N': ['engine', 'drum1', 'drum2']}
+def flows():
+    """what runs through the transmission: the drive, gear by gear, and the fluid. on: only in these gears. flat: places (r, z) in the plane of the cut"""
+    h = lambda p: [[round(float(x) / 100, 4) for x in q] for q in p]; both = {}
+    for g, ways in DRIVE.items():
+        for w in ways:
+            p = []
+            for part in w.split(): p += [q for q in WAY[part] if not p or q != p[-1]]
+            both.setdefault(tuple(p), []).append(g)
+    power = [dict(p=h(rounded(p, 7)), flat=1, on=g) for p, g in both.items()]; shut = lambda k: [g for g, l in RIG['gears'].items() if k in l]; zc = -1033; f = []; way = lambda p, **o: f.append(dict(p=h(spline(p, 6)), **o))
+    way([(-10, -188, -1103), (-10, -172, -1103), (-16, -160, -1050), (-22, -150, -993), (-24, -128, -985), (-34, -116, -900), (-38, -104, -806), (-38, -60, -786), (-34, -20, -771)]); way([(34, -20, -771), (40, -60, -786), (44, -104, -806), (44, -118, -880), (40, -124, -960), (20, -126, -1040), (-30, -126, -1090)])
+    way([(20, -122, -900), (18, -104, -806), (12, -40, -800), (6, -14.4, -790), (6, -14.4, -720), (6, -14.6, -668), (14, -34, -664), (22, -52, -668)])
+    for a in np.radians(range(0, 360, 45)): c, s = math.cos(a), math.sin(a); f.append(dict(p=h([((RT + 27 * math.cos(t)) * c, (RT + 27 * math.cos(t)) * s, ZM - 26 * math.sin(t)) for t in np.linspace(0, 2 * pi, 33)[:-1]]), loop=1))
+    way([(60, -122, -930), (52, -104, -812), (30, -30, -806), (24, -14, -816), (34, -12, -830), (46, -10, -832)], on=shut('C1')); way([(70, -122, -940), (66, -104, -822), (40, -34, -808), (52, -20, -818), (74, -18, -826), (76, -16, -834)], on=shut('C2'))
+    way([(-50, -124, -960), (-58, -106, -940), (-62, -76, -926), (-58, -62, -922)], on=shut('B1')); way([(-50, -124, -1000), (-60, -108, -990), (-66, -70, -976), (-60, -56, -974)], on=shut('B3')); way([(-40, -124, -1110), (-50, -108, -1140), (-52, -64, -1147), (-46, -44, -1146)], on=shut('B2'))
+    return dict(power=dict(hue=0x1fd17a, size=.075, gap=.3, pace=4.2, lines=power), fluid=dict(hue=0xff5470, size=.06, gap=.24, pace=2.6, lines=f))
+def rounded(p, r):
+    """a line through these places with its corners rounded"""
+    p = [np.array(q, float) for q in p]; o = [p[0]]
+    for a, b, c in zip(p, p[1:], p[2:]):
+        u, v = b - a, c - b; e = min(r, .45 * np.linalg.norm(u), .45 * np.linalg.norm(v)); s, t = b - unit(u) * e, b + unit(v) * e; o += [(1 - k) ** 2 * s + 2 * k * (1 - k) * b + k * k * t for k in np.linspace(0, 1, 4)]
+    return o + [p[-1]]
 
 
 def rig():
@@ -191,8 +238,10 @@ def rig():
                # joins: a clutch joins two members, a brake holds one. idle: what stands still when nothing is closed. gears: what is closed in each
                joins=dict(C1=['input', 'suns'], C2=['input', 'carrierC'], B1=['carrierF'], B2=['carrierC'], B3=['ringF'], F1=['carrierC']), idle=['output', 'carrierC'], gears={'P': [], 'R': ['B2', 'B3'], 'N': [], '1': ['C1', 'F1'], '2': ['C1', 'B1'], '3': ['C1', 'B3'], '4': ['C1', 'C2'], '5': ['C2', 'B3'], '6': ['C2', 'B1']},
                # what is cut together. `whole` closes again on the way to the end, when only the housings are gone
-               cut={'alu': ['tr_case', 'tr_pump_cover'], 'iron': ['tr_pan', 'tr_pump_body', 'tr_bearing', 'tr_brake_pistons'], 'steel': 'tr_flexplate tr_conv_cover tr_conv_pump tr_turbine tr_stator tr_stator_clutch tr_lockup tr_C1_drum tr_C1_piston tr_C2_drum tr_C2_piston tr_sun_shell tr_C1_hub tr_C2_hub tr_B1_hub tr_ring_f tr_ring_c tr_ring_r tr_F1_inner'.split()} | {k: [f'tr_{k}_discs', f'tr_{k}_plates'] for k in PACK} | {'F1': ['tr_F1']}, whole=['steel', *PACK, 'F1'])
-    seal(P, RIG)
+               cut={'alu': ['tr_case', 'tr_pump_cover'], 'iron': ['tr_pan', 'tr_pump_body', 'tr_bearing', 'tr_brake_piston_1', 'tr_brake_piston_2', 'tr_brake_piston_3'], 'steel': 'tr_flexplate tr_conv_cover tr_conv_pump tr_turbine tr_stator tr_stator_clutch tr_lockup tr_C1_drum tr_C1_piston tr_C2_drum tr_C2_piston tr_sun_shell tr_C1_hub tr_C2_hub tr_B1_hub tr_ring_f tr_ring_c tr_ring_r tr_F1_inner'.split()} | {k: [f'tr_{k}_discs', f'tr_{k}_plates'] for k in PACK} | {'F1': ['tr_F1']}, whole=['steel', *PACK, 'F1'],
+               clear=[['tr_case', 'tr_pan'], ['tr_pump_body', 'tr_pump_cover', 'tr_bearing', 'tr_brake_piston_1', 'tr_brake_piston_2', 'tr_brake_piston_3', 'tr_conv_cover', 'tr_conv_pump', 'tr_flexplate'], ['tr_C2_drum', 'tr_C2_piston', 'tr_C1_drum', 'tr_C1_piston', 'tr_sun_shell', 'tr_C2_hub', 'tr_B1_hub', 'tr_ring_f', 'tr_ring_c', 'tr_ring_r', 'tr_F1_inner']],
+               apart=apart())
+    RIG['flow'] = flows(); seal(P, RIG); assert not [n for n in RIG['apart'] if n not in P and n not in KIT], [n for n in RIG['apart'] if n not in P and n not in KIT]
 
 
 planets(); packs(); shafts(); gears(); converter(); pump(); hydraulics(); castings(); rig()

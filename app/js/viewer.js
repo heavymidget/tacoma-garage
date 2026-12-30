@@ -13,7 +13,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finger = matchMedia('(pointer: coarse)').matches, SLIP = finger ? 12 : 4, NEAR = finger ? [6, 13] : [4]; // a finger is less exact than a mouse
 const LOOP = 5.4, panels = new Set(bodyPanels); // sheet metal: a tap or a look goes past it to what it carries
 
-export async function createViewer(canvas, { paths, parts, areas, files, onFrame, onMoved, onPick, onHover, onPeel, onTurn, onOpen, absent = () => false, resting = () => ({}) }) {
+export async function createViewer(canvas, { paths, parts, areas, files, onFrame, onMoved, onPick, onHover, onPeel, onTurn, onOpen, onStill, absent = () => false, resting = () => ({}) }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
   const scene = setup(renderer); scene.background = null;
@@ -22,9 +22,11 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: .09, minDistance: .25, maxDistance: 80, zoomToCursor: true }); controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
   controls.target.set(0, -1, 0);
+  // names beside the parts come up once the picture stands still, and go as soon as it moves
+  let steady = true, lastMove = 0; const stirred = () => { lastMove = performance.now(); if (steady) { steady = false; onStill?.(false); } };
   let fly = null, dirty = 3, moved = false, roamed = false, look = true, stale = true;
   controls.addEventListener('start', () => { fly = null; moved = true; if (sel) sel.back = null; if (pre) { pre.back = null; pre.free = true; } });
-  controls.addEventListener('change', () => { dirty = 2; look = true; if (moved) { roamed = true; onMoved?.(); } });
+  controls.addEventListener('change', () => { dirty = 2; look = true; stirred(); if (moved) { roamed = true; onMoved?.(); } });
   // turning goes around the selected part, wherever it is on screen: OrbitControls turns around its target, the rest of the arc is added here
   const spin = controls.update.bind(controls), o0 = new THREE.Vector3(), o1 = new THREE.Vector3(), a0 = new THREE.Vector3(), arc = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), eul = new THREE.Euler();
   const facing = (o, q) => q.setFromEuler(eul.set(Math.acos(Math.min(1, Math.max(-1, o.y / o.length()))) - Math.PI / 2, Math.atan2(o.x, o.z), 0, 'YXZ'));
@@ -47,7 +49,8 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   let hand = '', one = false; const pair = n => n.endsWith('_r') ? n.slice(0, -2) : n + '_r', twin = n => hand && nodes[n + '_r'] ? n + '_r' : n, list = id => (parts[id]?.nodes || []).map(twin);
   const over = id => !!hand && (!id || list(id).some((n, i) => n !== parts[id].nodes[i])), W = (a, id) => over(id) ? new THREE.Vector3(-a[0], a[1], a[2]) : V(a);
   // ---- inside the engine or the transmission: only what that model file holds is on show. Its rig moves it, and its housings are cut open towards the camera
-  const rigs = {}, plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), plane2 = plane.clone(); let within = null, cutAt = 0; // `plane2` cuts what turns inside: it goes as far as the middle and back again // `within`: { key, rig, set: its objects, angle, speed, open: how far it is cut, 0 to 1 }
+  const rigs = {}, plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e3), plane2 = plane.clone(); let within = null, cutAt = 0, outAt = 0; // `plane2` cuts what turns inside: it goes as far as the middle and back again
+  // `within`: { key, rig, set: its objects, angle, speed, cut and out: how far it is cut away and taken apart, 0 to 1, clear: how many layers are see-through, to: { cut, out } where these are going, lit: parts that a tour points at }
   const spare = n => { const p = parts[owner[n]]; return !!p && absent(owner[n]); };
   // ---- the hood: off the car while a job in the engine bay is open, otherwise closed or raised by hand
   const lids = [{ ...hood, area: 'bay' }, ...(hood.more ? [hood.more] : [])].map(l => ({ ...l, set: new Set(l.parts.flatMap(id => parts[id]?.nodes || [])) })), lid = new Set(lids.flatMap(l => [...l.set])), raise = { k: 0, to: 0 }; // one lid at each end of the car
@@ -93,7 +96,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   const clearLight = () => { for (const m of [...lit, ...thin, ...plain]) { if (m.userData.thin) m.userData.skin.dispose(); m.userData.skin = null; m.userData.thin = false; dress(m); } lit = []; thin = []; plain = []; };
   // see-through copies of parts that stay on the car but block the view
   const ghost = id => { for (const o of of(id)) for (const m of o.meshes) { if (m.userData.skin) continue; const c = twinOf(m.userData.base); c.transparent = true; c.opacity = (sel ? .035 : .09) * (c.color.r + c.color.g + c.color.b > 1.8 ? .4 : 1); /* white panels would stand out */ c.depthWrite = false; m.userData.thin = true; wear(m, c, thin); } };
-  const light = id => { for (const o of of(id)) for (const m of o.meshes) { if (m.userData.skin) continue; const base = m.userData.base; let c = m.userData.glow; if (!c) glow(c = m.userData.glow = twinOf(base), base, size[id]); c.color.copy(base.color); if (sel?.linked && size[id] > .9 && !base.userData.wide) c.color.multiplyScalar(2.2); wear(m, c, lit); } };
+  const light = id => { for (const o of of(id)) for (const m of o.meshes) { if (m.userData.skin) continue; const base = m.userData.base; let c = m.userData.glow; if (!c) glow(c = m.userData.glow = twinOf(base), base, m.userData.loose ? 0 : size[id]); c.color.copy(base.color); if (sel?.linked && size[id] > .9 && !base.userData.wide) c.color.multiplyScalar(2.2); wear(m, c, lit); } };
   const calmly = id => { for (const o of of(id)) for (const m of o.meshes) { const base = m.userData.base; let c = m.userData.plain; if (!c) { c = m.userData.plain = twinOf(base); c.onBeforeCompile = base.onBeforeCompile; c.customProgramCacheKey = base.customProgramCacheKey; c.blending = THREE.CustomBlending; } c.opacity = base.opacity * body; wear(m, c, plain); } };
   // paint-mark glow: strongest on the outline so the part keeps its own look; small parts glow all over
   function glow(c, base, s) {
@@ -118,7 +121,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   // screws, clamps and covers go faint with the part they sit on
   const sits = {}; for (const id in parts) for (const k of kit(id)) if (k !== id) sits[k] ??= id;
   const withIt = (set, n) => { const k = lot(n), r = k.endsWith('_r') ? '_r' : ''; if (set.has(k)) return true; for (let id = sits[owner[n]], i = 0; id && i < 4; id = sits[id], i++) if (set.has(id + r) || set.has(id)) return true; return false; };
-  const faint = n => !mine(n) && (withIt(veil, n) || !need.has(n) && (lone() ? !stay.has(n) : withIt(auto, n)));
+  const faint = n => !mine(n) && (withIt(veil, n) || !need.has(n) && (!!within?.glass.has(n) || (lone() ? !stay.has(n) : withIt(auto, n))));
   // the body around the car: what the files marked `shell` hold, and whatever is held only by that. A part of such a file with `area: 'cabin'` sits inside, like the mirror switch.
   const outside = id => !!files[parts[id]?.file]?.shell && parts[id].area !== 'cabin';
   const onShell = (id, seen = []) => { const by = [sits[id], ...parts[id]?.on || []].filter(k => k && !seen.includes(k)); return outside(id) || by.length > 0 && by.every(k => onShell(k, [...seen, id])); };
@@ -130,9 +133,9 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   const shown = n => within ? within.set.has(n) && (mine(n) || !gone.has(n)) : !cleared(n) && (mine(n) || need.has(n) && !away?.has(n) || !away?.has(n) && !gone.has(n) && !(lid.has(n) && lidOff(n)) && !(stripped() && shell.has(n) && !stay.has(n)) && (away || !spare(n))); // a spare part is not on the car until a step fits it
   // bring every object in line with what is hidden and faint; `now` skips the fade
   function settle(now) {
-    fill(need, step ? [step.part, ...(step.with || []), ...(step.fits || []), ...(step.removes || [])] : focus ? [focus.id] : []); fill(gone, hidden.flatMap(kit), true); fill(stay, iso ? kit(iso) : []); if (trace && !iso) for (const n of trace) stay.add(n);
+    fill(need, step ? [step.part, ...(step.with || []), ...(step.fits || []), ...(step.removes || [])] : focus ? [focus.id] : within?.lit || []); fill(gone, hidden.flatMap(kit).concat(within?.off || []), true); fill(stay, iso ? kit(iso) : []); if (trace && !iso) for (const n of trace) stay.add(n);
     // lines are dark on the light stage and light over dark metal
-    const theme = document.documentElement.dataset.theme, paper = lone() && !(theme ? theme === 'dark' : night.matches); glass.uniforms.ink.value.setScalar(paper ? .1 : .86); glass.uniforms.face.value = iso ? .02 : web ? .02 : trace ? .012 : .035; glass.uniforms.edge.value = iso ? .34 : web ? .26 : trace ? .2 : .42;
+    const theme = document.documentElement.dataset.theme, xray = !lone() && within?.clear > 0, paper = (lone() || xray) && !(theme ? theme === 'dark' : night.matches); glass.uniforms.ink.value.setScalar(paper ? .1 : .86); glass.uniforms.face.value = iso ? .02 : web ? .02 : trace ? .012 : xray ? .045 : .035; glass.uniforms.edge.value = iso ? .34 : web ? .26 : trace ? .2 : xray ? .5 : .42;
     for (const n in nodes) { const o = nodes[n], to = !faint(n) ? 0 : trace && !iso && wiry(n) ? .85 : 1; o.visible = shown(n); if (o.fade.to !== to || now && o.fade.k !== to) { o.fade.to = to; if (now || still || !o.visible || mine(n)) wane(o, to); else moving.add(o); } }
     if (wipe.visible !== !!lone()) { wipe.visible = !!lone(); for (const n in nodes) if (nodes[n].fade.k) nodes[n].meshes.forEach(dress); }
     for (const n in nodes) for (const m of nodes[n].meshes) { if (m.userData.base.name === 'wire_jacket') m.visible = !trace; if (m.userData.wired) m.receiveShadow = !trace; } // the wires inside a cable show their colors
@@ -149,7 +152,9 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   const probe = camera.clone(), haze = {}; let swept = 0;
   // taken where the part sits on the car, even if a step is moving it right now
   const still0 = o => { const h = home[o.name], p = o.position.clone(), q = o.quaternion.clone(), s = o.scale.clone(); o.position.copy(h.p); o.quaternion.copy(h.q); o.scale.copy(h.s); o.updateMatrixWorld(true); const c = o.meshes.filter(m => !m.userData.loose).map(F.cloud); o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); o.updateMatrixWorld(true); return c; };
-  const pointsOf = o => o.clouds ||= still0(o), cloudsOf = o => { const all = pointsOf(o); return within && o.cut ? left(o, all) : all; };
+  const pointsOf = o => { if (o.clouds) return o.clouds; if (!within?.out) return o.clouds = still0(o); const k = within.out; come(0); o.clouds = still0(o); come(k); return o.clouds; }, cloudsOf = o => { const all = pointsOf(o); return !within ? all : within.out ? spread(o, all) : o.cut ? left(o, all) : all; };
+  // the same points where the part is while everything is taken apart
+  const spread = (o, all) => { if (o.outAt !== outAt) { o.outAt = outAt; let i = 0; const old = o.spread || []; o.spread = o.meshes.filter(m => !m.userData.loose).map((m, k) => { const c = all[i++], { x, y, z } = within.rig.gone(o, m, o1), p = old[k]?.p || new Float32Array(c.n * 3); for (let j = 0; j < c.n * 3; j += 3) { p[j] = c.p[j] + x; p[j + 1] = c.p[j + 1] + y; p[j + 2] = c.p[j + 2] + z; } return { p, n: c.n, s: c.s }; }); } return o.spread; };
   const left = (o, all) => { if (o.cutAt !== cutAt) { o.cutAt = cutAt; const { normal: { x, y, z }, constant: w } = o.cut; o.left = all.map(c => { const p = new Float32Array(c.n * 3); let n = 0; for (let i = 0; i < c.n * 3; i += 3) if (c.p[i] * x + c.p[i + 1] * y + c.p[i + 2] * z + w >= 0) { p.set(c.p.subarray(i, i + 3), n * 3); n++; } return { p, n, s: c.s }; }); } return o.left; };
   const prepare = () => { const end = performance.now() + 6; const wait = () => performance.now() > end; clearTimeout(soon);
     for (const n in nodes) if (!nodes[n].clouds) { pointsOf(nodes[n]); if (wait()) return soon = setTimeout(prepare, 30); }
@@ -317,6 +322,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     if (fly) { const k = ease(span(now, fly.t, fly.t + (still ? .001 : fly.d))); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.a0, fly.a1, k); dirty = 2; if (k >= 1) { fly = null; look = true; } }
     controls.update(); if (within) inward(now, force); if (force) { camera.updateMatrixWorld(); fading(now, true); }
     if (look && !fly && (force || now - swept > .1 || now < swept)) { camera.updateMatrixWorld(); sweep(camera, now); } fading(now, force);
+    if (!steady && !fly && (force || performance.now() - lastMove > 200) && (!within || within.out === within.to.out)) { steady = true; onStill?.(true); }
     const lively = lit.length > 0 && !still; tick++;
     if (!dirty && !lively && !force) return; if (dirty) dirty--;
     const t = still ? 3 : Math.max(0, now - t0) % LOOP, shift = sel ? new THREE.Vector3() : animate(t), pulse = .32 + .2 * Math.sin(now * 4.2);
@@ -340,7 +346,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     else if (id && of(id).some(o => o.visible)) { const a = (sel ? sel.mesh ? sel.mesh.localToWorld(sel.local.clone()) : sel.spot.clone() : dim.visible && !step.label ? dim.position.clone().sub(shift) : step?.label ? W(step.label, step.part) : (parts[id].anchor ? W(parts[id].anchor, id) : middle[id].clone())).applyMatrix4(sel?.at || dim.visible && !step.label ? new THREE.Matrix4() : carry(id, t)).add(shift).project(camera); out = { x: (a.x + 1) / 2, y: (1 - a.y) / 2, seen: a.z < 1 && !sel?.lost }; }
     onFrame?.(out);
   }
-  new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = 3; if ((last?.wide || last?.fit) && !moved && !sel?.linked) { const [p, a] = place(last); if (fly) fly.p1 = p; else { camera.position.copy(p); controls.target.copy(a); } } draw(performance.now() / 1000, true); }).observe(canvas);
+  new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = 3; if ((last?.wide || last?.fit || last?.ball) && !moved && !sel?.linked) { const [p, a] = within ? framed(last) : place(last); if (fly) fly.p1 = p; else { camera.position.copy(p); controls.target.copy(a); } } draw(performance.now() / 1000, true); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { const was = running; running = !document.hidden; if (running && !was) { dirty = 3; requestAnimationFrame(frame); } });
   requestAnimationFrame(frame);
 
@@ -348,16 +354,17 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
 
   // `wide` views are pulled back on narrow screens so the whole bay stays in frame
   let last = null;
-  // the nearest place, looking along `look`, from which all of `fit` is in the picture
+  // the nearest place, looking along `look`, from which all of `fit` is in the picture. Two directions: the first for a tall picture, the second for a wide one
+  const eye = v => { const [a, b] = v.look; if (!Array.isArray(a)) return V(v.look).normalize(); return V(a).normalize().lerp(V(b).normalize(), span(camera.aspect, .95, 1.35)).normalize(); };
   function around(v) {
-    const z = V(v.look).normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), ky = Math.tan(camera.fov * Math.PI / 360) * .86, kx = ky * camera.aspect, q = new THREE.Vector3(), L = [-1, -1, -1, -1].map(() => -Infinity);
-    for (const n of v.fit) for (const c of nodes[n] ? pointsOf(nodes[n]) : []) for (let i = 0; i < c.n; i++) { q.fromArray(c.p, i * 3); const a = q.dot(x), b = q.dot(y), d = q.dot(z); [d + a / kx, d - a / kx, d + b / ky, d - b / ky].forEach((w, j) => { L[j] = Math.max(L[j], w); }); }
+    const z = eye(v), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), ky = Math.tan(camera.fov * Math.PI / 360) * .86, kx = ky * camera.aspect, q = new THREE.Vector3(), L = [-1, -1, -1, -1].map(() => -Infinity);
+    for (const n of v.fit) for (const c of nodes[n] ? within?.out ? cloudsOf(nodes[n]) : pointsOf(nodes[n]) : []) for (let i = 0; i < c.n; i++) { q.fromArray(c.p, i * 3); const a = q.dot(x), b = q.dot(y), d = q.dot(z); [d + a / kx, d - a / kx, d + b / ky, d - b / ky].forEach((w, j) => { L[j] = Math.max(L[j], w); }); }
     const d = Math.max((L[0] + L[1]) / 2, (L[2] + L[3]) / 2), a = (L[0] - L[1]) * kx / 2, b = (L[2] - L[3]) * ky / 2, p = new THREE.Vector3().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(z, d); let mid = 0, k = 0;
     for (const n of v.fit) if (nodes[n]) { mid += new THREE.Box3().setFromObject(nodes[n]).getCenter(q).dot(z); k++; }
     return [p, p.clone().addScaledVector(z, mid / Math.max(1, k) - d)];
   }
-  const place = v => { if (v.fit) { if (v.fit.length) return around(v); v = areas.car.view; } const a = v.flip ? new THREE.Vector3(-v.at[0], v.at[1], v.at[2]) : V(v.at), p = v.flip ? new THREE.Vector3(-v.from[0], v.from[1], v.from[2]) : V(v.from); if (v.wide) p.sub(a).multiplyScalar(Math.max(1, 1.3 / camera.aspect)).add(a); return [p, a]; };
-  function go(v, now) { last = v; moved = roamed = false; look = true; const [p, a] = place(v); if (now) { camera.position.copy(p); controls.target.copy(a); dirty = 3; return; } flight(p, a); }
+  const place = v => { if (v.ball) { const [c, r] = v.ball, d = r / Math.sin(Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect))); return [c.clone().addScaledVector(eye(v), d), c.clone()]; } if (v.fit) { if (v.fit.length) return around(v); v = areas.car.view; } const a = v.flip ? new THREE.Vector3(-v.at[0], v.at[1], v.at[2]) : V(v.at), p = v.flip ? new THREE.Vector3(-v.from[0], v.from[1], v.from[2]) : V(v.from); if (v.wide) p.sub(a).multiplyScalar(Math.max(1, 1.3 / camera.aspect)).add(a); return [p, a]; };
+  function go(v, now) { last = v; moved = roamed = false; look = true; const [p, a] = within ? framed(v) : place(v); if (now) { camera.position.copy(p); controls.target.copy(a); dirty = 3; return; } flight(p, a); }
 
   function reset(off, keep, rest = resting()) { look = fresh = true; if (within) shut(); letGo(); idle = rest; held = { ...idle, ...keep }; away = off; step = focus = sel = null; ghosts = []; trace = null; web = false; if (iso) { iso = null; past = past.map(([h]) => [h, null]).filter(([h], i, all) => h !== (all[i + 1]?.[0] ?? hidden)); onPeel?.(); } }
   function restPose() { for (const n in home) { nodes[n].position.copy(home[n].p); nodes[n].quaternion.copy(home[n].q); nodes[n].scale.copy(home[n].s); } holdAll(); lift(); within?.rig.pose(within.angle); }
@@ -372,7 +379,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     clearLight(); restPose(); arrow.visible = dim.visible = false; settle(); const lead = pre?.id || sel?.id || step?.part || focus?.id;
     for (const id of ghosts) if (id !== lead && id !== sel?.id) ghost(id);
     if (sel) { if (!panels.has(lead) || pre) light(lead); if (pre) calmly(sel.id); return; }
-    const id = step?.part || focus?.id; if (id) light(id); arrow.visible = step?.motion?.kind === 'turn'; dim.visible = !!step?.measure; t0 = performance.now() / 1000 + .5;
+    const id = step?.part || focus?.id; if (id) light(id); if (within) within.lit.forEach(light); arrow.visible = step?.motion?.kind === 'turn'; dim.visible = !!step?.measure; t0 = performance.now() / 1000 + .5;
   }
 
   // ---- model files. `fetch` only downloads one, `add` puts it on the car
@@ -407,24 +414,37 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   }
   // clutches and brakes that are closed in this gear glow
   function heat(r) { const on = r.rig.packs && r.rig.gears[r.gear()]; if (!on) return; for (const c of r.caps) if (r.rig.packs[c.userData.kind]) c.material.uniforms.ink.value.copy(on.includes(c.userData.kind) ? I.SHUT : I.OPEN); for (const k in r.rig.packs) for (const n of r.rig.packs[k]) for (const m of nodes[n]?.meshes || []) { const u = m.userData; if (!u.warm) { u.cold = u.base; u.warm = twinOf(u.base); u.warm.onBeforeCompile = u.base.onBeforeCompile; u.warm.emissive = new THREE.Color(0xffa800); u.warm.emissiveIntensity = .62; } u.base = on.includes(k) ? u.warm : u.cold; if (u.skin && !u.thin) { u.skin = null; } dress(m); } }
-  function shut() { scene.remove(den); scene.add(root); within.rig.extra.visible = false; for (const c of within.rig.caps) c.visible = false; within = null; plane.constant = plane2.constant = 1e3; stale = true; }
+  function shut() { scene.remove(den); scene.add(root); within.rig.extra.visible = false; for (const c of within.rig.caps) c.visible = false; if (within.out) come(0); within.rig.show(null); within = null; plane.constant = plane2.constant = 1e3; stale = true; }
   // which way it is cut: always along one of the engine's own axes, the one that points most towards the camera. The plane swings over when another one takes its place
   const WAYS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].map(V), toCam = new THREE.Vector3(), corner = new THREE.Vector3(), capX = new THREE.Vector3(), capY = new THREE.Vector3(), before = new THREE.Vector4();
   function wayFor(from) { const w = within; toCam.copy(from).applyMatrix4(w.rig.back).sub(w.rig.box.getCenter(corner)).normalize(); let best = WAYS.indexOf(w.way); WAYS.forEach((d, i) => { if (best < 0 || toCam.dot(d) > toCam.dot(WAYS[best]) * (best === WAYS.indexOf(w.way) ? 1.18 : 1) + .02) best = i; }); return WAYS[best]; }
   function lay(n, open) {
     const { box, F } = within.rig; let lo = Infinity, hi = -Infinity; for (let i = 0; i < 8; i++) { const d = corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).dot(n); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-    before.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); plane.normal.copy(n).negate(); plane2.normal.copy(plane.normal); plane.constant = hi + .02 - (hi - lo + .04) * open; plane2.constant = hi + .02 - (hi - lo + .04) * Math.min(open, 1 - open); plane.applyMatrix4(F); plane2.applyMatrix4(F);
+    const whole = open > .001 ? 0 : 1e3; // nothing is cut
+    before.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); plane.normal.copy(n).negate(); plane2.normal.copy(plane.normal); plane.constant = whole + hi + .02 - (hi - lo + .04) * open; plane2.constant = whole + hi + .02 - (hi - lo + .04) * (within.through ? open : Math.min(open, 1 - open)); plane.applyMatrix4(F); plane2.applyMatrix4(F);
     const other = Math.abs(before.x - plane.normal.x) + Math.abs(before.y - plane.normal.y) + Math.abs(before.z - plane.normal.z) + Math.abs(before.w - plane.constant) > 1e-5; if (other) { cutAt++; within.marks = true; } return other;
   }
+  // taken apart as far as k: every object goes its way, and what is known about their places goes along
+  function come(k) { const w = within; w.out = k; outAt++; stirred(); w.rig.apart(k); w.rig.pose(w.angle); den.updateMatrixWorld(true); for (const id in parts) if (parts[id].file === w.key) measure(id); stale = true; }
+  // what is see-through: the first few layers of housings
+  const veiled = k => { within.clear = k; within.glass = new Set((within.rig.rig.clear || []).slice(0, k).flat()); };
+  const whole = () => [...within.set].filter(n => nodes[n]), towards = () => camera.position.clone().sub(controls.target).normalize().toArray();
+  // the picture keeps its framing while things come apart: the camera backs off by as much as the whole grows
+  function keepFraming(change) { const v = { look: towards(), fit: whole() }, [p, a] = around(v); change(); const [q, b] = around(v), s = q.distanceTo(b) / p.distanceTo(a); for (const x of fly ? [fly.p0, fly.a0, fly.p1, fly.a1, camera.position, controls.target] : [camera.position, controls.target]) x.sub(a).multiplyScalar(s).add(b); dirty = 3; look = true; }
+  // where the camera has to go for things as they will be in the end
+  function framed(v) { const k = within.out, to = within.to.out; if (k === to) return place(v); come(to); const at = place(v); come(k); return at; }
   function inward(now, force) {
     const w = within, r = w.rig, dt = force ? 0 : Math.min(.05, Math.max(0, now - (w.t || now))); w.t = now;
+    // one after the other: it closes before it comes apart, and is put together before it is cut open
+    if (w.out !== w.to.out && (w.cut < .12 || force || still)) { const d = dt / 1.7; come(force || still || Math.abs(w.to.out - w.out) <= d ? w.to.out : w.out + Math.sign(w.to.out - w.out) * d); dirty = 2; look = true; }
+    if (w.rush) { const d = force || still ? w.rush : Math.min(w.rush, Math.max(90, w.rush * 3.2) * dt); w.rush -= d; w.angle += d; r.pose(w.angle, dt); dirty = 2; }
     if (w.speed && !w.paused) { w.angle += w.speed * dt; r.pose(w.angle, dt); dirty = 2; } else if (r.busy?.()) { r.pose(w.angle, dt); dirty = 2; }
     onTurn?.(w.angle); w.way = wayFor(camera.position); w.n ||= w.way.clone(); const e = force || still ? 1 : 1 - Math.exp(-dt * 7);
-    if (w.n.dot(w.way) < -.98) w.n.x += .05, w.n.z += .07; w.n.lerp(w.way, w.n.distanceTo(w.way) < .004 ? 1 : e).normalize(); w.open += Math.abs(w.to - w.open) < .001 ? w.to - w.open : (w.to - w.open) * (force || still ? 1 : 1 - Math.exp(-dt * 5));
-    if (lay(w.n, w.open)) { dirty = 2; if (sel || roamed) look = true; }
+    if (w.n.dot(w.way) < -.98) w.n.x += .05, w.n.z += .07; w.n.lerp(w.way, w.n.distanceTo(w.way) < .004 ? 1 : e).normalize(); const goal = w.out > .15 ? 0 : w.to.cut; w.cut += Math.abs(goal - w.cut) < .001 ? goal - w.cut : (goal - w.cut) * (force || still ? 1 : 1 - Math.exp(-dt * 5)); r.face(w.way);
+    if (lay(w.n, w.cut)) { dirty = 2; if (sel || roamed) look = true; }
     // only what the plane runs through needs marks, and what lies all in front of it isn't drawn
     if (w.marks) { w.marks = false; for (const [m, by] of r.sliced) { const s = m.geometry.boundingSphere, d = by.distanceToPoint(corner.copy(s.center).applyMatrix4(m.matrixWorld)), out = m.userData.r; m.visible = d > -out; m.userData.edge = Math.abs(d) < out; for (const c of m.children) c.visible = m.userData.edge && !(m.userData.k > 0); } }
-    const on = w.open > .002 && w.open < .998; for (const c of r.caps) { c.visible = on; if (!on) continue; const by = c.userData.by; capY.set(0, 1, 0).transformDirection(r.F); const z = o1.copy(by.normal).negate(); if (Math.abs(z.dot(capY)) > .9) capY.set(0, 0, 1).transformDirection(r.F); capX.crossVectors(capY, z).normalize(); capY.crossVectors(z, capX); c.quaternion.setFromRotationMatrix(M.makeBasis(capX, capY, z)); by.coplanarPoint(c.position); }
+    const on = w.cut > .002 && w.cut < .998; for (const c of r.caps) { c.visible = on; if (!on) continue; const by = c.userData.by; capY.set(0, 1, 0).transformDirection(r.F); const z = o1.copy(by.normal).negate(); if (Math.abs(z.dot(capY)) > .9) capY.set(0, 0, 1).transformDirection(r.F); capX.crossVectors(capY, z).normalize(); capY.crossVectors(z, capX); c.quaternion.setFromRotationMatrix(M.makeBasis(capX, capY, z)); by.coplanarPoint(c.position); }
   }
 
   // ---- clicking parts: a click is a press that doesn't travel
@@ -465,17 +485,17 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
   function vantage(id) {
     const a = middle[id], r = Math.min(20, Math.max(2.6, size[id] * 1.8)), now = camera.position.clone().sub(controls.target).normalize(), pts = samples(id), list = solid(), own = within && of(id)[0]?.cut; let best = null;
     for (const d of within ? [now, ...[[.9, .38, .34], [.9, .34, -.34], [.9, -.42, .2], [-.9, .38, .34], [-.9, .34, -.34], [-.9, -.42, .2], [.24, .3, 1], [-.24, .3, 1], [.3, .34, -1], [.3, 1, .3], [.3, -1, .3]].map(V)] : [now, V([0, 1, .7]), V([.8, .8, .6]), V([-.8, .8, .6]), V([.4, .1, 1]), V([.3, -.8, .7]), V([-.6, -.7, .4]), V([1, .15, 0]), V([-1, .15, 0]), V([.3, .4, -1])]) {
-      const dir = d.clone().normalize(), p = a.clone().addScaledVector(dir, r), block = new Map(); let seen = 0; const way = within && wayFor(p); if (way) lay(way, within.to); // inside: the housings are cut the way they will be then
+      const dir = d.clone().normalize(), p = a.clone().addScaledVector(dir, r), block = new Map(); let seen = 0, there = 0; const way = within && wayFor(p); if (way) lay(way, within.to.cut); // inside: the housings are cut the way they will be then
       for (const q of pts) {
-        if (own && own.distanceToPoint(q) < 0) continue;
+        if (own && own.distanceToPoint(q) < 0) continue; there++;
         const to = q.clone().sub(p), L = to.length(); ray.set(p, to.normalize()); ray.far = L - .06; let clear = true;
         for (const h of hits(list)) { const o = named(h.object), k = o && owner[o.name]; if (!o?.visible || k === id) continue; clear = false; if (k) block.set(k, (block.get(k) || 0) + 1); }
         seen += clear;
       }
-      ray.far = Infinity; const score = (within && !seen ? -1 : seen / pts.length) - block.size * .02 + (d === now && (!within || seen > pts.length * .1) ? .15 : 0); // inside, nothing seen can mean that this side of it is cut away
+      ray.far = Infinity; const score = (within && !seen ? there / pts.length - 1.5 : seen / pts.length) - block.size * .02 + (d === now && (!within || seen > pts.length * .1) ? .15 : 0); // inside, nothing seen can mean that this side of it is cut away
       if (!best || score > best.score) best = { score, p, a, side: seen / pts.length <= .6, way, seen: seen / pts.length };
     }
-    if (within) { if (own && best.seen < .08 && within.to > .5) { within.to = .5; onOpen?.(.5); return vantage(id); } lay(best.way, within.to); } // a housing that is off comes back halfway
+    if (within) { if (own && best.seen < .08 && within.to.cut) { const k = within.to.cut > .5 ? .5 : 0; within.to.cut = k; onOpen?.(k); return vantage(id); } lay(best.way, within.to.cut); } // a housing that is off comes back halfway, and what sits on the outside closes everything
     return best;
   }
   // the largest of these parts, and whether enough of it can be seen from here
@@ -499,11 +519,23 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     // all the wiring of the car, seen through the rest of it. The view stays where it is
     wiring(on) { if (web === on) return; web = on; trace = null; if (on) weave(); mark(); look = true; },
     // inside the engine or the transmission: `from` is where the camera looks from. It opens up on the first look
-    inside(key, from, open = .5) {
-      reset(); scene.remove(root); scene.add(den); const r = rigs[key], was = r.state; within = r.state = { key, rig: r, set: new Set(Object.keys(nodes).filter(n => parts[owner[n]]?.file === key)), angle: was?.angle ?? r.rig.start ?? 0, speed: was?.speed ?? 0, open: was ? was.to : 0, to: was?.to ?? open, paused: false, marks: true, n: null, way: null, t: 0 };
-      r.extra.visible = true; mark(); settle(true); go({ look: from, fit: [...within.set].filter(n => nodes[n]) });
+    inside(key, from, { cut = 0, out = 0, clear = 0 } = {}) {
+      reset(); scene.remove(root); scene.add(den); const r = rigs[key], was = r.state; within = r.state = { key, rig: r, set: new Set(Object.keys(nodes).filter(n => parts[owner[n]]?.file === key)), angle: was?.angle ?? r.rig.start ?? 0, speed: was?.speed ?? 0, cut: was ? cut : 0, out: 0, clear: 0, glass: new Set(), to: { cut, out }, lit: [], paused: false, marks: true, n: null, way: null, t: 0 };
+      if (was && out) come(out); veiled(clear); r.extra.visible = true; mark(); settle(true); last = { look: from, fit: whole() }; moved = roamed = false; look = true; flight(...framed(last));
     },
-    insideNow: () => within, cutOpen(k, now) { if (!within) return; within.to = k; if (now) within.open = k; dirty = 3; }, turn(speed) { if (within) { within.speed = speed; dirty = 3; } }, pause(on) { if (within) { within.paused = on; dirty = 3; } }, shift(gear, now) { if (!within?.rig.shift) return; const r = within.rig; r.shift(gear); if (now) r.pose(within.angle); heat(r); mark(); dirty = 3; }, rigOf: key => rigs[key],
+    insideNow: () => within,
+    // how it is opened: cut away, taken apart, see-through. `now`: at once, while a slider is moved
+    open({ cut = 0, out = 0, clear = 0 }, now, from) {
+      const w = within; if (!w) return; stirred(); if (sel) sel.cut = null; w.to = { cut, out }; if (clear !== w.clear) { veiled(clear); settle(); } dirty = 3; look = true;
+      if (now) { w.cut = cut; if (out !== w.out) keepFraming(() => come(out)); } else if (out !== w.out) { last = { look: from || towards(), fit: whole() }; flight(...framed(last), 1.7); }
+    },
+    // one stop of a tour: how it is opened, which parts it points at, and which ones have to be in the picture, seen from `from`. near: a ball [x, y, z, radius] to look at instead,
+    // off: parts that are left out, turn: the angle that everything has to run to first, through: what turns inside is cut as far as the housings
+    stop({ cut = 0, out = 0, clear = 0, lit = [], fit = [], off = [], near, turn, through, from }) {
+      const w = within; if (!w) return; stirred(); if (sel) { letGo(); sel = null; } w.to = { cut, out }; w.lit = lit; w.off = off; w.through = through; w.rush = turn == null ? 0 : (((turn - w.angle) % w.rig.rig.cycle) + w.rig.rig.cycle) % w.rig.rig.cycle; veiled(clear); mark(); look = true; moved = roamed = false; const list = fit.flatMap(id => parts[id].nodes).filter(n => nodes[n]); last = near ? { look: from, ball: [V(near).applyMatrix4(w.rig.F), near[3]] } : { look: from || towards(), fit: list.length ? list : whole() }; flight(...framed(last), 1.6);
+    },
+    flow(name) { if (within) { within.rig.show(name); dirty = 3; } },
+    turn(speed) { if (within) { within.speed = speed; dirty = 3; } }, pause(on) { if (within) { within.paused = on; dirty = 3; } }, shift(gear, now) { if (!within?.rig.shift) return; const r = within.rig; r.shift(gear); if (now) r.pose(within.angle); heat(r); mark(); dirty = 3; }, rigOf: key => rigs[key],
     // a circuit: these objects stay solid, the rest of the car goes faint, other wires a little less
     circuit(list, look) { reset(); trace = list.filter(n => nodes[n]); mark(); go({ fit: trace, look }); },
     sideOf(n) { side(n.endsWith('_r') && nodes[pair(n)] ? '_r' : ''); },
@@ -514,12 +546,12 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
       letGo();
       const back = sel ? sel.back : fly ? { p: fly.p1, a: fly.a1 } : { p: camera.position.clone(), a: controls.target.clone() };
       sel = { id, at: point, pivot: pivot(id, point), back, t: performance.now() / 1000 };
-      if (!point) { sel.linked = true; auto.clear(); settle(); const v = vantage(id); sel.side = v.side; flight(...beside(v.p, v.a)); }
+      if (!point) { sel.linked = true; auto.clear(); settle(); const cut = within?.to.cut, v = vantage(id); if (within && within.to.cut !== cut) sel.cut = cut; sel.side = v.side; flight(...beside(v.p, v.a)); }
       else { const x = o1.copy(point).project(camera).x, over = x - (free() - .12); if (cover && over > 0) { const d = o1.copy(point).sub(camera.position).dot(camera.getWorldDirection(o0)), v = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(over * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); flight(camera.position.clone().add(v), controls.target.clone().add(v), .5); } } // clicked where the details are now
       sel.spot = point || middle[id]; if (point && struck?.point === point) sel.mesh = struck.mesh; mark(); ahead(); if (!point) sel.spot = seat(id, sel.side ? middle[id] : undefined); if (sel.mesh) sel.local = sel.mesh.worldToLocal(sel.spot.clone());
     },
     // `still`: without going back to where the camera was before
-    deselect(still) { if (!sel) return; const b = sel.back, was = letGo(); sel = null; if (still) { fly = null; if (b) onMoved?.(); } else if (b && (fly || b.p.distanceTo(camera.position) > .05)) flight(b.p, b.a); else if (was) flight(was.p, was.a); mark(); look = true; },
+    deselect(still) { if (!sel) return; stirred(); if (within && sel.cut != null) { within.to.cut = sel.cut; onOpen?.(sel.cut); } const b = sel.back, was = letGo(); sel = null; if (still) { fly = null; if (b) onMoved?.(); } else if (b && (fly || b.p.distanceTo(camera.position) > .05)) flight(b.p, b.a); else if (was) flight(was.p, was.a); mark(); look = true; },
     // hiding, isolating and taking the body off
     hide(id) { peel(() => { hidden = [...hidden, id]; if (iso === id) iso = null; }); },
     unhide(id) { peel(() => { hidden = hidden.filter(k => !kit(k).includes(id)); }); },
@@ -533,6 +565,21 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     hasHood: () => [...lid].some(n => nodes[n]) && !lidOff() && !stripped() && !within, raised: () => !!raise.to, raiseHood(on) { raise.to = on ? 1 : 0; look = true; dirty = 3; settle(); },
     hold() { moved = true; }, // no more fitting the car into the picture while the rest of it loads
     largest, inSight,
+    // for the names beside the parts: a place on each of them that can be seen, and which cells of the screen are covered by parts.
+    // Of several the outermost one is taken, or with `central` the one nearest to the middle of the picture
+    spots(ids, cell, central) {
+      const W = canvas.clientWidth, H = canvas.clientHeight, w = Math.ceil(W / cell), h = Math.ceil(H / cell), busy = new Uint8Array(w * h), list = solid(), v = new THREE.Vector3(), found = []; camera.updateMatrixWorld();
+      const e = M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements.slice(), on = (p, i) => { const x = p[i], y = p[i + 1], z = p[i + 2], q = e[3] * x + e[7] * y + e[11] * z + e[15]; return q < .02 ? null : [((e[0] * x + e[4] * y + e[8] * z + e[12]) / q + 1) / 2 * W, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / q) / 2 * H, q]; }, inside = p => p && p[0] > 4 && p[0] < W - 4 && p[1] > 4 && p[1] < H - 4;
+      for (const n of within?.set || []) if (nodes[n]?.visible && !faint(n)) for (const c of cloudsOf(nodes[n])) for (let i = 0; i < c.n * 3; i += 3) { const p = on(c.p, i); if (inside(p)) busy[Math.floor(p[1] / cell) * w + Math.floor(p[0] / cell)] = 1; }
+      for (const id of ids) {
+        // the point nearest to its middle that nothing covers
+        const all = of(id).filter(o => o.visible).flatMap(cloudsOf).filter(c => c.n).map(c => { const m = [0, 0, 0]; for (let i = 0; i < c.n * 3; i++) m[i % 3] += c.p[i] / c.n; return { c, m: on(m, 0) }; }).filter(a => inside(a.m)).sort((a, b) => (Math.hypot(b.m[0] - W / 2, b.m[1] - H / 2) - Math.hypot(a.m[0] - W / 2, a.m[1] - H / 2)) * (central ? -1 : 1)); let hit = null;
+        for (const { c, m } of all.slice(0, 4)) { const near = Array.from({ length: c.n }, (_, i) => i * 3).map(i => ({ i, p: on(c.p, i) })).filter(a => inside(a.p)).map(a => ({ ...a, d: Math.hypot(a.p[0] - m[0], a.p[1] - m[1]) })).sort((a, b) => a.d - b.d);
+          for (let k = 0; k < near.length; k = Math.max(k + 1, Math.floor(k * 1.5))) { const { i, p } = near[k]; v.fromArray(c.p, i).sub(camera.position).normalize(); ray.set(camera.position, v); const h = hits(list)[0]; if (h && owner[named(h.object)?.name] === id) { hit = { id, x: p[0], y: p[1] }; break; } } if (hit) break; }
+        if (hit) found.push(hit);
+      }
+      return { found, busy, w, h, cell, W, H };
+    },
     recentre() { if (last) go(last); },
     debug: { of, draw, pick, sweep, at: hitNode, cloudsOf, solid, faint, auto, veil, state: () => ({ pre, sel, fly, body, lit, plain, moving: moving.size }), ray, middle, size, camera, controls, renderer, nodes, stop() { running = false; }, start() { running = true; requestAnimationFrame(frame); }, set(t) { if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.a1); fly = null; } t0 = 1000 - t; draw(1000, true); } },
   };

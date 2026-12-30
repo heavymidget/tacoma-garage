@@ -15,8 +15,8 @@
 <main id="view"><canvas id="gl" aria-label="3D view"></canvas>
 <svg id="leader" aria-hidden="true"><line id="l1"/><line id="l2"/><circle id="dot" r="5"/></svg><b id="tag"></b><span id="tip" hidden></span>
 <section id="resume" aria-label="Due and under way" hidden></section>
-<div id="tools"><button id="body" title="B" hidden>Hide body</button><button id="hood" title="O" hidden>Open hood</button><button id="reset" title="R" hidden>Reset view</button><span id="peel" hidden><button id="undo" title="U">Undo</button><button id="showAll" title="A">Show all</button></span></div>
-<button id="inside" title="L" hidden>Look inside</button>
+<div id="tools"><button id="body" title="B" hidden>Hide body</button><button id="hood" title="O" hidden>Open hood</button><button id="reset" title="R" hidden>Reset view</button><button id="namesOn" title="N" hidden>Names</button><span id="peel" hidden><button id="undo" title="U">Undo</button><button id="showAll" title="A">Show all</button></span></div>
+<button id="inside" title="L" hidden>Look inside</button><button id="tour" title="T" hidden>Guided tour</button>
 <button id="keys" aria-expanded="false" aria-controls="keyList">Controls</button>
 <dl id="keyList" hidden></dl>
 <p id="load">Loading</p></main>
@@ -30,6 +30,9 @@
 <link rel="modulepreload" href="js/fade.js">
 <link rel="modulepreload" href="js/places.js">
 <link rel="modulepreload" href="js/inside.js">
+<link rel="modulepreload" href="js/insides.js">
+<link rel="modulepreload" href="js/names.js">
+<link rel="modulepreload" href="js/flow.js">
 <link rel="modulepreload" href="lib/OrbitControls.js">
 <link rel="modulepreload" href="lib/GLTFLoader.js">
 <link rel="modulepreload" href="lib/BufferGeometryUtils.js">

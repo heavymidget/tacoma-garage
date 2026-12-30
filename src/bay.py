@@ -8,6 +8,9 @@ P = Parts()
 RX, RB, RTP, RZF = 336, 505, 975, 578     # radiator: half width, bottom, top, middle of its core
 
 
+OUTLET, INLET = E(-96, 236, -20), E(118, 34, 8)          # where the two radiator hoses join the engine
+def solid_outlet(): o = OUTLET; return sdf.U(9, sdf.cyl(o + A(-44, 11, 8), o + A(10, -2, 0), 19, 3), sdf.box(o + A(26, -20, -16), (60, 64, 46), 10))
+def solid_thermostat(): i = INLET; return sdf.U(9, sdf.cyl(i + A(18, -8, 2), i + A(-28, 14, -10), 19, 3), sdf.cyl(i + A(-20, 10, -10), i + A(-44, 20, -26), 34, 5))
 def cooling():
     core = rbox((0, 736, RZF), (2 * RX, 382, 26), .5, 0, 'radiator'); P.put('radiator', core)
     # tubes and fins are hinted by thin bars
@@ -39,8 +42,8 @@ def cooling():
     t = sdf.U(9, sdf.box((-226, 1016, 508), (214, 84, 74), 16), sdf.box((-268, 1052, 508), (108, 40, 66), 14)); P.put('coolant_reservoir', sdf.skin(t, 4, 4000, 'reservoir', 50), cyl((-286, 1066, 508), (-286, 1086, 508), 17, 1, 24, 'reservoir'), *[rbox((x, 978, 508), (18, 24, 40), 3, 1, 'black_plastic') for x in (-316, -140)]); P.put('coolant_level', sdf.skin(sdf.box((-226, 1003, 508), (208, 50, 68), 14), 6, 900, 'fluid_pink', 50)); P.put('coolant_reservoir_cap', lathe([(0, 1084), (21, 1084), (24, 1087), (24, 1098), (20, 1101), (0, 1102)], (-286, 0, 508), (0, 1, 0), 30, 'black_plastic'), rbox((-268, 1099, 508), (20, 5, 12), 1.5, 1, 'black_plastic'))
     P.put('coolant_marks', *[rbox((-160, y, 471), (26, 1.8, 1), .3, 0, 'label_k') for y in (1030, 996)], text('FULL', 6.5, .7, 'label_k', R=rot((0, 1, 0), 180), at=(-190, 1030, 471)), text('LOW', 6.5, .7, 'label_k', R=rot((0, 1, 0), 180), at=(-190, 996, 471))); P.put('coolant_reservoir_hose', tube(spline([(-150, 976, RZF - 34), (-150, 978, RZF - 48), (-146, 1000, 540), (-130, 1034, 528), (-116, 1040, 512)], 8), 5.5, 10, 'hose'))
     # main hoses with their clamps
-    o = E(-96, 236, -20); a = spline([(-246, 948, RZF - 30), (-246, 948, RZF - 74), (-240, 940, 474), (-206, 920, 440), o + A(-40, 10, 22), o + A(-8, 0, 0)], 10); P.put('radiator_hose_upper', tube(a, 23, 22, 'hose')); P.put('radiator_hose_upper_clamps', clamp((-246, 948, RZF - 46), (0, 0, 1), 24, 13, 1.5, 'zinc', True, 70), clamp(a[-8], a[-7] - a[-8], 24, 13, 1.5, 'zinc', True, 60)); P.put('water_outlet', sdf.skin(sdf.U(9, sdf.cyl(o + A(-44, 11, 8), o + A(10, -2, 0), 19, 3), sdf.box(o + A(26, -20, -16), (60, 64, 46), 10)), 4, 1800, 'cast_alu2'))
-    i = E(118, 34, 8); b = spline([(250, 526, RZF - 30), (250, 526, RZF - 72), (244, 536, 480), (216, 566, 446), (180, 610, 424), i + A(26, -12, 2), i], 10); P.put('radiator_hose_lower', tube(b, 23, 22, 'hose')); P.put('radiator_hose_lower_clamps', clamp((250, 526, RZF - 46), (0, 0, 1), 24, 13, 1.5, 'zinc', True, 120), clamp(b[-7], b[-6] - b[-7], 24, 13, 1.5, 'zinc', True, 30)); P.put('thermostat_housing', sdf.skin(sdf.U(9, sdf.cyl(i + A(18, -8, 2), i + A(-28, 14, -10), 19, 3), sdf.cyl(i + A(-20, 10, -10), i + A(-44, 20, -26), 34, 5)), 4, 1500, 'cast_alu2'))
+    o = OUTLET; a = spline([(-246, 948, RZF - 30), (-246, 948, RZF - 74), (-240, 940, 474), (-206, 920, 440), o + A(-40, 10, 22), o + A(-8, 0, 0)], 10); P.put('radiator_hose_upper', tube(a, 23, 22, 'hose')); P.put('radiator_hose_upper_clamps', clamp((-246, 948, RZF - 46), (0, 0, 1), 24, 13, 1.5, 'zinc', True, 70), clamp(a[-8], a[-7] - a[-8], 24, 13, 1.5, 'zinc', True, 60)); P.put('water_outlet', sdf.skin(solid_outlet(), 4, 1800, 'cast_alu2'))
+    i = INLET; b = spline([(250, 526, RZF - 30), (250, 526, RZF - 72), (244, 536, 480), (216, 566, 446), (180, 610, 424), i + A(26, -12, 2), i], 10); P.put('radiator_hose_lower', tube(b, 23, 22, 'hose')); P.put('radiator_hose_lower_clamps', clamp((250, 526, RZF - 46), (0, 0, 1), 24, 13, 1.5, 'zinc', True, 120), clamp(b[-7], b[-6] - b[-7], 24, 13, 1.5, 'zinc', True, 30)); P.put('thermostat_housing', sdf.skin(solid_thermostat(), 4, 1500, 'cast_alu2'))
     P.put('heater_hoses', *[tube(spline([E(-70 + d, 300, -590), E(-90 + d, 330, -640), A(-150 + d, 960, -330), A(-176 + d, 940, -420), A(-180 + d, 930, -486)], 8), 11, 14, 'hose') for d in (0, 44)])
 
 

@@ -1,6 +1,6 @@
 import { car, service, hood, parts, procedures, jobs, menu, checks, safety, toolbox, places, circuits, colors, areas, files, first, pathsFile, inside } from './car.js';
 import { createViewer } from './viewer.js';
-import { STROKES } from './inside.js';
+import { insidePages, kinds } from './insides.js';
 import { store, savedIn, connect } from './saved.js';
 
 const $ = id => document.getElementById(id);
@@ -197,7 +197,7 @@ let rewrite = null;
 function redraw() { const text = draft?.text(); draft = null; (screen || home)(); if (text != null) rewrite?.(text); }
 // `section`: the part of the app this screen belongs to, `far`: how much of the job is behind, from 0 to 1
 function frame({ mode, title = '', up, stage = '', count = '', tag = '', section = 'jobs', far = 0 }) {
-  shutPart(); $('noteOpen')?.remove();
+  shutPart(); $('noteOpen')?.remove(); inner.still(false); if (mode !== 'tour') inner.halt();
   document.body.dataset.mode = mode; $('title').textContent = title; $('stage').textContent = stage; $('count').textContent = count; $('sub').hidden = !stage && !count;
   $('up').hidden = !up; if (up) { $('upText').textContent = up[0]; $('up').onclick = up[1]; }
   for (const b of $('sections').children) if (b.dataset.section === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -262,32 +262,8 @@ function openJobs() {
   const now = dueNow();
   openList('jobs', 'Jobs', on.length > 0 && block('Under way', rows(on.map(jobRow))), now.length > 0 && dueBlock(now), el('div', { className: 'folds' }, ...menu.map(([name, ids]) => fold('jobs ' + name, name, ids.length, rows(ids.map(jobRow)))), insides.length > 0 && fold('inside', 'Look inside', insides.length, rows(insides.map(k => row(inside[k].name, '', () => openInside(k)))))), resetAll());
 }
-// ---- inside the engine and the transmission: the housings open with one slider, what is in them turns, and every part can be tapped
-const insides = Object.keys(inside), quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, turning = {}; // `turning`: how each one was left: { run, speed, gear }
-function openInside(kind, part) {
-  leave(); if (!browsing() && live.mode !== 'inside') view?.showAll();
-  const v = inside[kind], at = turning[kind] ||= { run: !quiet, speed: .35, gear: v.first, open: v.open };
-  screen = () => openInside(kind); frame({ mode: 'inside', title: 'Look inside', up: [areas.car.name, home], section: '' }); live.kind = kind; awake(false);
-  const press = (b, on) => { b.setAttribute('aria-pressed', String(on)); return b; }, slider = (name, value, set) => { const box = el('input', { type: 'range', min: 0, max: 1, step: .01, value }), show = () => box.style.setProperty('--at', box.value * 100 + '%'); box.oninput = () => { show(); set(+box.value); }; show(); return el('label', { className: 'slide' }, el('span', { textContent: name }), box); };
-  const tabs = el('div', { id: 'areas', role: 'group', ariaLabel: 'Look inside' }, ...insides.map(k => press(el('button', { textContent: inside[k].name, on: () => { if (k !== kind) openInside(k); } }), k === kind)));
-  const pace = () => view?.turn(at.run ? v.speed * at.speed ** 2 : 0), run = el('button', { id: 'run', on: () => { at.run = !at.run; if (at.run) view?.pause(false); label(); pace(); } }), label = () => { run.textContent = at.run ? 'Stop' : 'Run'; }; label();
-  const cut = slider('Cut away', at.open, k => { at.open = k; view?.cutOpen(k, true); }); live.open = k => { at.open = k; const box = cut.lastChild; box.value = k; box.style.setProperty('--at', k * 100 + '%'); };
-  const controls = el('div', { className: 'slides' }, cut, el('div', {}, run, slider('Speed', at.speed, k => { at.speed = Math.max(.05, k); pace(); })));
-  let more = [];
-  if (v.gears) {
-    const line = el('p', { id: 'does' }), ratio = el('b'), rig = files[kind].inside, buttons = [], shut = {}, says = k => rig.gears[at.gear].includes(k);
-    const show = () => { for (const b of buttons) press(b, b.textContent === at.gear); for (const k in shut) press(shut[k], says(k)); const r = v.ratios[at.gear]; ratio.textContent = r ? `Ratio ${r.toFixed(3)} : 1` : ''; line.replaceChildren(v.gears[at.gear], ratio.textContent ? ' ' : '', ratio); };
-    for (const g of v.order) buttons.push(el('button', { textContent: g, on: () => { at.gear = g; view?.shift(g); show(); } }));
-    for (const [k, id] of Object.entries(v.packs)) shut[k] = el('button', { textContent: k, title: parts[id].name, on: () => openPart(id) });
-    more = [el('div', { id: 'gears', role: 'group', ariaLabel: 'Gear' }, ...buttons), line, el('div', { className: 'shut' }, el('span', { textContent: 'Closed' }), ...Object.values(shut))]; live.show = show; show();
-  } else {
-    const boxes = files[kind].inside.cylinders.map(c => el('i', { textContent: c.n })), was = [];
-    live.turn = a => boxes.forEach((b, i) => { const s = view.rigOf(kind)?.strokeOf(i, a); if (s && was[i] !== s) { was[i] = s; b.style.background = '#' + s[2].toString(16).padStart(6, '0'); b.title = s[1]; } });
-    more = [el('ul', { className: 'strokes' }, ...[2, 3, 0, 1].map(i => STROKES[i]).map(([, name, hue]) => { const dot = el('i'); dot.style.background = '#' + hue.toString(16).padStart(6, '0'); return el('li', {}, dot, name); })), el('div', { className: 'cylinders' }, el('span', { textContent: 'Cylinders' }), ...boxes)];
-  }
-  $('sheet').replaceChildren(tabs, controls, ...more, el('div', { className: 'folds' }, ...v.groups.map(([name, ids]) => fold('inside ' + kind + name, name, ids.length, rows(ids.map(id => row(parts[id].name, '', () => openPart(id))))))), el('p', { className: 'note', textContent: v.note }));
-  when([kind], areas[kind].name, () => { if (view.insideNow()?.key !== kind) { view.enter(kind); view.inside(kind, v.from, at.open); } if (v.gears) { view.shift(at.gear, true); live.show(); } pace(); bodyButtons(); if (part) openPart(part); });
-}
+// ---- inside the engine, the transmission and what else can be opened: see insides.js
+const insides = kinds, inner = insidePages({ el, row, rows, fold, frame, leave, when, openPart, home, awake, browsing: () => browsing(), buttons: () => bodyButtons(), screen: f => { screen = f; }, view: () => view, live: () => live }), openInside = inner.open, within = () => live.mode === 'inside' || live.mode === 'tour';
 function openWiring() {
   leave();
   screen = openWiring; const systems = [...new Set(Object.values(circuits).map(c => c.system))];
@@ -431,7 +407,7 @@ function jobBlock({ own, other }) {
 }
 function openPart(id, point) {
   const den = parts[id].inside; if (den && view && view.insideNow()?.key !== den) return openInside(den, id); // inside the engine or the transmission
-  if (!den && live.mode === 'inside') home(); // back on the car
+  if (!den && within()) home(); // back on the car
   if (view && !here.has(fileOf(id))) return when([fileOf(id)], areas[areaOf(id)].name, () => openPart(id, point)); // a connected part in another area
   const p = parts[id], sheet = $('detail'), near = joined(id), work = live.mode === 'guide' ? { own: [], other: [] } : jobsOf(id);
   if (!open) open = { tag: $('tag').textContent };
@@ -444,7 +420,7 @@ function openPart(id, point) {
     el('div', { id: 'peelPart' }, withKey('H', { id: 'hide', textContent: 'Hide', on: hidePart }), withKey('I', { id: 'isolate', textContent: 'Isolate', on: isolatePart }), withKey('F', { id: 'zoom', textContent: 'Zoom', on: zoomPart })),
     near.length > 0 && block('Connected parts', ...brief(near.map(n => { const li = row(parts[n.id].name, n.how, () => openPart(n.id), n.unsure); li.firstChild.dataset.peek = n.id; return li; }))),
     runs.length > 0 && block('Wiring', ...brief(runs.map(circuitRow), 4))].filter(Boolean));
-  sheet.hidden = false; sheet.scrollTop = 0; inset(); view?.select(id, point); peel();
+  sheet.hidden = false; sheet.scrollTop = 0; inset(); inner.still(false); view?.select(id, point); peel();
 }
 // ---- a connected part shows itself on the car while its row is under the pointer or has keyboard focus
 let peeked = null, peekIn = 0, mouse = null, rolled = false;
@@ -624,13 +600,13 @@ function guide(id, at) {
   live = { mode: 'guide', job: id, next, back }; view?.enter(area, using(job, area), job.shows, s.side); when(needs(job, area, s), areas[area].name, () => { view.show(follow(s), offCar(steps, at, before, root(id)), areas[area].view, held(steps, at, before), atRest(root(id))); bodyButtons(); });
 }
 
-const bodyButtons = () => { $('hood').hidden = !view?.hasHood(); $('body').hidden = !view?.hasBody(); $('inside').hidden = !view || !insides.length || !browsing(); if (!view) return; $('hood').textContent = `${view.raised() ? 'Close' : 'Open'} ${lids}`; $('body').textContent = view.stripped() ? 'Show body' : 'Hide body'; };
+const bodyButtons = () => { $('hood').hidden = !view?.hasHood(); $('body').hidden = !view?.hasBody(); $('inside').hidden = !view || !insides.length || !browsing(); $('tour').hidden = !view || live.mode !== 'inside' || !inside[live.kind]?.tour; $('namesOn').hidden = !inner.exploded(); press($('namesOn'), inner.names()); if (!view) return; $('hood').textContent = `${view.raised() ? 'Close' : 'Open'} ${lids}`; $('body').textContent = view.stripped() ? 'Show body' : 'Hide body'; };
 $('hood').onclick = () => { view.raiseHood(!view.raised()); bodyButtons(); };
-$('inside').onclick = () => openInside(insides[0]); $('undo').onclick = () => view.undo(); $('showAll').onclick = () => view.showAll();
+$('inside').onclick = () => openInside(insides[0]); $('tour').onclick = () => inner.tour(live.kind); $('namesOn').onclick = () => { inner.names(!inner.names()); bodyButtons(); }; $('undo').onclick = () => view.undo(); $('showAll').onclick = () => view.showAll();
 $('body').onclick = () => { view.stripBody(!view.stripped()); bodyButtons(); const id = document.body.dataset.part; if (id && view.stripped() && view.inBody(id)) closePart(); };
 $('reset').onclick = () => { view.recentre(); $('reset').hidden = true; };
 // ---- mouse and keyboard
-const list = [['Turn', 'Drag'], ['Move', 'Right-drag or Shift-drag'], ['Zoom', 'Scroll'], ['Part details', 'Click a part'], ['Zoom to a part', 'Double-click or F'], ['Hide part', 'H'], ['Isolate part', 'I'], ['Close details', 'Esc'], ['Hide or show the body', 'B'], ['Reset view', 'R'], [`Open or close the ${lids}`, 'O'], ['Look inside', 'L'], ['Undo hide or isolate', 'U'], ['Show all', 'A'], ['Next or previous step', '→ or ←'], ['Answer a check', '1 to 9'], ['Find', '/']];
+const list = [['Turn', 'Drag'], ['Move', 'Right-drag or Shift-drag'], ['Zoom', 'Scroll'], ['Part details', 'Click a part'], ['Zoom to a part', 'Double-click or F'], ['Hide part', 'H'], ['Isolate part', 'I'], ['Close details', 'Esc'], ['Hide or show the body', 'B'], ['Reset view', 'R'], [`Open or close the ${lids}`, 'O'], ['Look inside', 'L'], ['Guided tour, inside', 'T'], ['Names, exploded', 'N'], ['Undo hide or isolate', 'U'], ['Show all', 'A'], ['Next or previous step', '→ or ←'], ['Answer a check', '1 to 9'], ['Find', '/']];
 $('keyList').append(...list.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 const showKeys = on => { $('keyList').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)); };
 $('keys').onclick = () => showKeys($('keyList').hidden);
@@ -642,7 +618,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('keyList').hidden) showKeys(false); else if (typing) { e.target.value = ''; find(''); e.target.blur(); } else if (shownTool) hideNeeds(); else closePart(); return; }
   if (typing) return;
   if (e.key === 'ArrowRight') return live.next?.(); if (e.key === 'ArrowLeft') return live.back?.(); if (e.repeat) return;
-  const k = e.key.toLowerCase(), press = id => { if ($(id) && !$(id).closest('[hidden]') && !$(id).disabled) $(id).click(); }, button = { b: 'body', r: 'reset', u: 'undo', o: 'hood', l: 'inside', a: 'showAll', h: 'hide', i: 'isolate', f: 'zoom' }[k];
+  const k = e.key.toLowerCase(), press = id => { if ($(id) && !$(id).closest('[hidden]') && !$(id).disabled) $(id).click(); }, button = { b: 'body', r: 'reset', u: 'undo', o: 'hood', l: 'inside', t: 'tour', n: 'namesOn', a: 'showAll', h: 'hide', i: 'isolate', f: 'zoom' }[k];
   if (button) press(button); else if (k === '/') { e.preventDefault(); $('search').select(); } else if (/^[1-9]$/.test(k)) $('answers')?.querySelectorAll('button')[k - 1]?.click();
 });
 // the name of the part under the pointer
@@ -672,7 +648,7 @@ connect(changed => {
 try {
   store.set('version', null); // left over from when there were two sets of parts
   const paths = await (await fetch(pathsFile)).json();
-  view = await createViewer($('gl'), { paths, parts, areas, files, absent, resting: atRest, onPeel: peel, onFrame: callout, onMoved: () => { $('reset').hidden = false; }, onHover: hover, onTurn: a => live.turn?.(a), onOpen: k => live.open?.(k), onPick: (id, point) => { if (live.mode === 'inside' && !view.insideNow()) return; id ? openPart(id, point) : closePart(); } }); // no taps on the car while its inside is loading
+  view = await createViewer($('gl'), { paths, parts, areas, files, absent, resting: atRest, onPeel: peel, onFrame: callout, onMoved: () => { $('reset').hidden = false; }, onHover: hover, onTurn: a => live.turn?.(a), onOpen: k => live.open?.(k), onStill: on => inner.still(on), onPick: (id, point) => { if (within() && !view.insideNow()) return; id ? openPart(id, point) : closePart(); } }); // no taps on the car while its inside is loading
 
-  $('view').classList.add('ready'); redraw(); window.garage = { ...view, openInside, guide, openJob, openJobs, openWiring, openFitted, find, openCircuit, openPart, closePart, home, plan, check: runCheck, finish, ready: () => $('load').hidden, loaded: () => !busy && $('load').hidden && here.size > 0 };
+  $('view').classList.add('ready'); redraw(); window.garage = { ...view, openInside, tour: inner.tour, guide, openJob, openJobs, openWiring, openFitted, find, openCircuit, openPart, closePart, home, plan, check: runCheck, finish, ready: () => $('load').hidden, loaded: () => !busy && $('load').hidden && here.size > 0 };
 } catch (e) { console.error(e); $('load').textContent = 'The 3D view didn’t load. Reload the page to try again.'; }

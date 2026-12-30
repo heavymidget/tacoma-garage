@@ -1,5 +1,6 @@
 // The view inside the engine and the transmission: node test/inside.mjs
-// Do the tooth counts give the published ratios, do gears and chains stay in mesh in every gear, can every part be opened and seen, and is the car as before afterwards?
+// Do the tooth counts give the published ratios, do gears and chains stay in mesh in every gear, can every part be opened and seen, does everything come apart and together again,
+// does every tour show what it talks about, and is the car as before afterwards?
 import { start, AT } from './lib.mjs';
 const { g, log, end } = await start({ w: 390, h: 844, touch: true });
 await g.evaluate(() => { const D = garage.debug; D.stop(); D.renderer.render = s => s.updateMatrixWorld(); }); // worked out with rays, nothing is drawn
@@ -27,6 +28,25 @@ const R = await g.evaluate(async AT => {
     // every part, opened from the list
     const hidden = [], W = D.renderer.domElement.clientWidth; for (const id of own) { garage.openPart(id); D.set(2); D.draw(1000, true); const H = D.renderer.domElement.clientHeight; let hit = 0; for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) { const n = D.at((i + .5) / 26 * W, (j + .5) / 26 * H); if (n && P[id].nodes.includes(n)) hit++; } if (hit < 3) hidden.push(`${id} ${hit}`); garage.closePart(); }
     said.push(`${own.length} parts of ${key}`); if (hidden.length) no('hard to see: ' + hidden.join(', '));
+    // taken apart and put together again
+    const w = garage.insideNow(), here = () => { r.pose(w.angle); return [...w.set].filter(n => N[n]).map(n => [n, ...N[n].position.toArray(), ...N[n].children.filter(c => c.userData.i !== undefined).flatMap(c => mat(c.matrix).slice(12, 15))]); }, same = (a, b) => a.every((x, i) => x.every((y, k) => k === 0 || Math.abs(y - b[i][k]) < 1e-6)), at0 = here(), way = view => D.camera.position.clone().sub(D.controls.target);
+    garage.open({ cut: v.open }, true); D.draw(1000, true); if (rig.apart) {
+      for (const n in rig.apart) if (!N[n]) no(`${key}: no object ${n} to take apart`); garage.open({ out: 1 }, false, v.fromOut); D.set(2); D.draw(1000, true); if (w.out !== 1) no(key + ' did not come apart'); const at1 = here(), still = at1.filter((x, i) => same([x], [at0[i]])).map(x => x[0]); said.push(`${key} exploded: ${still.length} of ${at1.length} objects stay where they are (${still.join(', ')})`); if (still.length > at1.length * .2) no('too much stays where it is');
+      const seen = garage.spots(own, 8).found.map(f => f.id); said.push(`${seen.length} of ${own.length} parts can be seen at once, not: ${own.filter(id => !seen.includes(id)).join(', ')}`); if (seen.length < own.length * .6) no('too many parts hide each other while exploded'); for (const id of v.names) if (!own.includes(id)) no(`${key} wants to name ${id}`);
+      // a part picked now is found where it is
+      for (const id of [own[3], own.at(-3)]) { garage.openPart(id); D.set(2); D.draw(1000, true); const q = D.middle[id].clone().project(D.camera); if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1) no(`${id} is out of the picture while exploded`); garage.closePart(); D.set(2); D.draw(1000, true); }
+      garage.open({ cut: v.open }, true); D.draw(1000, true); if (!same(here(), at0)) no(key + ' is not put together as it was');
+    }
+    // see-through, layer by layer
+    (rig.clear || []).forEach((_, k) => { garage.open({ clear: k + 1 }, true); D.draw(1000, true); const want = rig.clear.slice(0, k + 1).flat(); for (const n of want) if (!N[n]) no(`${key}: no object ${n} to see through`); else if (!D.faint(n)) no(`${n} is not see-through`); if ([...w.set].some(n => N[n] && !want.includes(n) && rig.clear.flat().includes(n) && D.faint(n))) no(key + ' shows too much see-through'); }); garage.open({ cut: v.open }, true);
+    // what runs through it
+    for (const f in v.flow || {}) { const s = rig.flow[f]; if (!s) { no(`${key}: no flow ${f}`); continue; } garage.flow(f); const t = r.flowing(); for (const l of t.lines) if (!(l.L > .15) || l.at.some(x => !isFinite(x))) no(`${key}: a line of ${f} is broken`); const states = Object.keys(rig.gears || { any: 1 }), counts = states.map(x => { if (rig.gears) r.shift(x); return t.lines.filter(l => r.runs.on(l.l) > 0).length; }); if (counts.some(c => !c)) no(`${key}: nothing of ${f} shows in ${states.filter((_, i) => !counts[i])}`); said.push(`${key}, ${f}: ${t.lines.length} lines, ${t.lines.reduce((a, l) => a + l.n, 0)} darts`); } garage.flow(null); if (v.first) r.shift(v.first);
+    // the tour
+    for (const [i, s] of (v.tour || []).entries()) {
+      const at = `${key}, stop ${i + 1}`; for (const id of [...s.lit || [], ...s.fit || [], ...s.off || [], ...s.names || []]) if (!own.includes(id)) no(`${at}: ${id} is not in it`); if (s.gear && !v.gears[s.gear] || s.flow && !v.flow[s.flow]) no(at + ': gear or flow'); if (s.text.split(' ').length > 48) no(at + ': the text is too long for a phone');
+      garage.tour(key, i); D.set(2); D.draw(1000, true); const names = [...document.querySelectorAll('#names button')].map(b => b.textContent), miss = (s.names || []).filter(id => !names.includes(P[id].name)); if ((s.names || s.lit) && !names.length) no(at + ': no names'); if (miss.length) said.push(`${at}: no place for ${miss.map(id => P[id].name).join(', ')}`);
+    }
+    if (v.tour) { garage.openInside(key); D.set(2); D.draw(1000, true); if (garage.insideNow().lit.length || garage.insideNow().off?.length) no(key + ': something of the tour stays behind'); }
   }
   garage.home(); await until(() => garage.ready()); D.set(2); D.draw(1000, true); const seen1 = Object.values(D.nodes).filter(o => o.visible).map(o => o.name).sort().join(); if (seen0 !== seen1) no('the car looks different after the view inside'); if (garage.insideNow()) no('still inside after going home');
   return { bad, said };

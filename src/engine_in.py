@@ -5,7 +5,7 @@ P holds parts that stay or turn as a whole, KIT shapes that are there several ti
 Angles are in degrees from `up` towards the driver's side, the way the crankshaft turns."""
 from geo import *
 from dims import *
-import sdf, engine as out
+import sdf, engine as out, bay
 from engine import BANK, B, ends, ZF, Z0, ZR_, RAIL
 
 P, KIT, RIG = Parts(), Parts(), {'at': [0, CY / 100, PZ / 100], 'tilt': TILT}
@@ -207,7 +207,7 @@ def timing():
 
 
 # ------------------------------------------------------------------ oil: pump on the crankshaft, strainer, baffle, oil in the pan
-ECC, NO = 3.6, 10; ZO = (-84, -68)
+ECC, NO = 3.6, 10; ZO = (-84, -68); SUCK = [(-30, -52, -98), (-34, -104, -112), (-40, -112, -240), (-44, -128, -430), (-44, -168, -505)]          # the pipe from the pump down to the strainer
 def oil():
     Rp, Rr = 38.5, 9.2; t = np.linspace(0, 2 * pi, 361)[:-1]; psi = np.arctan2(np.sin((1 - NO) * t), Rp / (ECC * NO) - np.cos((1 - NO) * t)); inner = Polygon(np.stack([Rp * np.cos(t) - Rr * np.cos(t + psi) - ECC * np.cos(NO * t), -Rp * np.sin(t) + Rr * np.sin(t + psi) + ECC * np.sin(NO * t)], 1)).buffer(-.12)
     hole = Point(0, 0).buffer(Rp - 1.4, 40).difference(unary_union([Point(Rp * math.cos(a), Rp * math.sin(a)).buffer(Rr, 10) for a in np.arange(NO) * 2 * pi / NO])).buffer(-1.4).buffer(1.4, 5); outer = disc(46, 72).difference(hole)
@@ -215,7 +215,7 @@ def oil():
     # how far the inner rotor has to be turned to fit into the outer one
     best = min(np.arange(0, 360 / (NO - 1), .5), key=lambda a: shapely.affinity.rotate(inner, a, origin=(0, 0)).difference(shapely.affinity.translate(hole, ECC, 0)).area); RIG['pump']['start'] = float(best)
     put('in_oil_pump_cover', plate(disc(60).difference(disc(25.4)).difference(unary_union([Point(54 * math.cos(a), 54 * math.sin(a)).buffer(4, 5) for a in np.radians(range(20, 380, 60))])), ZO[0] - 6, ZO[0] - .4, .8, 'cast_alu2'), *[bolt((54 * math.cos(a), 54 * math.sin(a), ZO[0] - 6), (0, 0, -1), 8) for a in np.radians(range(20, 380, 60))])
-    s = A(-44, -240, -512); way = bend([(-30, -52, -98), (-34, -104, -112), (-40, -112, -240), (-44, -128, -430), (-44, -168, -505), s + A(0, 26, 0)], 34); put('in_strainer', tube(way, 11, 16, 'steel'), lathe([(0, 0), (40, 0), (43, 3), (43, 9), (30, 20), (11, 27), (0, 27)], s, (0, 1, 0), 36, 'steel'), lathe([(0, -.8), (36, -.8), (36, .2), (0, .2)], s, (0, 1, 0), 32, 'iron_dark'), rbox((-30, -52, -96), (52, 26, 8), 4, 1, 'steel'), *[bolt((-30 + x, -52, -92), (0, 0, 1), 10) for x in (-19, 19)])
+    s = A(-44, -240, -512); way = bend(SUCK + [s + A(0, 26, 0)], 34); put('in_strainer', tube(way, 11, 16, 'steel'), lathe([(0, 0), (40, 0), (43, 3), (43, 9), (30, 20), (11, 27), (0, 27)], s, (0, 1, 0), 36, 'steel'), lathe([(0, -.8), (36, -.8), (36, .2), (0, .2)], s, (0, 1, 0), 32, 'iron_dark'), rbox((-30, -52, -96), (52, 26, 8), 4, 1, 'steel'), *[bolt((-30 + x, -52, -92), (0, 0, 1), 10) for x in (-19, 19)])
     g = Polygon(rrect(238, 330, 26, 5)).difference(unary_union([shapely.affinity.translate(Polygon(rrect(150, 11, 5, 3)), 0, z) for z in range(-130, 140, 26)])); put('in_baffle', flat(shapely.affinity.translate(g, -10, -300), -96, -94.4, mat='steel', b=.3), *[rbox((-10, -91, z - 300 + 8), (148, 1.4, 12), .3, 0, 'steel', rot((1, 0, 0), -28)) for z in range(-130, 140, 26)])
 
 
@@ -276,7 +276,7 @@ def extras():
     """what comes along so the closed engine looks whole: sump, coils, plugs, injectors, pulley, actuators, head bolts"""
     src = out.P
     for new, old in (('in_sump', 'oil_sump'), ('in_pulley', 'crank_pulley'), ('in_pulley', 'crank_bolt'), ('in_actuators', 'cam_actuators')): P.put(new, *src[old])
-    water()
+    water(); outside()
     ls = P['in_sump'][0]; P['in_sump'][0] = tray(ls)
     for s in BANKS:
         F = BANK(s); u = F @ A(0, 1, 0)
@@ -287,6 +287,13 @@ def extras():
         z0, z1 = bank(s)[-1] - 26, bank(s)[0] + 26; q = Q(s, -127, 247.8, 0); put('in_fuel_rails', cyl(q + A(0, 0, z0), q + A(0, 0, z1), 9.5, 2, 20, 'steel'), *[cyl(Q(s, -114, 244.6, z), Q(s, -127, 247.8, z), 8.5, 1, 18, 'steel') for z in bank(s)])
         for z in (bank(s)[0] + PITCH / 2, *[r - PITCH / 2 for r in bank(s)]):
             for e in (-57, 57): put('in_head_bolts', bolt(Q(s, e, 300, z), u, 13, 8, True, 150, 10.5))
+
+
+def outside():
+    """what the oil and the coolant pass on the outside: the filter in its housing, the thermostat and the outlet to the radiator, all hollow"""
+    x, z = out.FILTER; put('in_filter_housing', sdf.skin(sdf.D(2, out.solid_filter(), sdf.cyl((x, -176, z), (x, -112, z), 44.6, 3), sdf.cyl((x - 40, -122, z - 10), (x - 40, -62, z - 14), 9, 1), sdf.cyl((x, -120, z), (x + 40, -104, z - 20), 9, 1), sdf.cyl((x + 40, -112, z - 20), (x + 40, -60, z - 20), 9, 1)), 3, 7000, 'cast_alu', 42), bolt((x - 36, -120, z + 28), (0, 0, 1), 12), bolt((x + 36, -110, z + 30), (0, 0, 1), 12))
+    for new, old in (('in_filter_cap', 'oil_filter_cap'), ('in_filter_cap', 'oil_filter_drain_plug'), ('in_filter', 'oil_filter')): P.put(new, *out.P[old])
+    o, i = bay.OUTLET, bay.INLET; P.put('in_water_outlet', sdf.skin(sdf.D(1.5, bay.solid_outlet(), sdf.cyl(o + A(-60, 14.8, 11), o + A(14, -3, 0), 15.4, 1), sdf.box(o + A(28, -30, -16), (46, 70, 34), 7)), 3, 3000, 'cast_alu2')); P.put('in_thermostat', sdf.skin(sdf.D(1.5, bay.solid_thermostat(), sdf.cyl(i + A(30, -13.5, 5), i + A(-28, 14, -10), 15.4, 1), sdf.cyl(i + A(-26, 12.4, -14), i + A(-58, 26, -36), 28, 3)), 3, 3000, 'cast_alu2'))
 
 
 def water():
@@ -323,6 +330,50 @@ def seal(P, RIG):
             elif len(v) < len(m.v): P[n][i] = M(v, f, m.mat, m.crease)
 
 
+def split(names):
+    """what both rows of cylinders have becomes one object for each row, so that each can go its own way"""
+    for n in names:
+        ms = P.pop(n)
+        for s, q in ((-1, '_a'), (1, '_b')): P[n + q] = [m for m in ms if m.v.mean(0)[0] * s > 0]
+
+
+def apart():
+    """where everything goes when the engine is taken apart: [x, y, z, from, to], how far in 10 cm and between which places of the slider. Shapes that are there several times move in their bank's own axes"""
+    out_ = {}; go = lambda names, v, a, b: [out_.__setitem__(n, [round(float(x) / 100, 3) for x in v] + [a, b]) for n in names.split()]
+    for s, n in ((-1, 'a'), (1, 'b')):
+        for names, v, a, b in (('in_coils', 850, 0, .34), ('in_plugs', 742, .06, .4), ('in_cover', 556, .02, .42), ('in_cam_caps', 476, .12, .5), ('in_cam_in in_cam_ex', 426, .18, .56), ('in_head_bolts', 500, .22, .6), ('in_head', 300, .3, .74), ('in_head_gaskets', 236, .42, .84)): go(' '.join(q + '_' + n for q in names.split()), BANK(s) @ A(0, v, 0), a, b)
+        go(f'in_vvt_in_{n} in_vvt_ex_{n}', BANK(s) @ A(0, 426, 0) + A(0, 0, 90), .2, .62); go(f'in_cam_chain_{n}', BANK(s) @ A(0, 426, 0) + A(0, 0, 210), .16, .56); go(f'in_cam_tensioners_{n}', BANK(s) @ A(0, 426, 0) + A(0, 0, 300), .14, .5)
+        go(f'in_injectors_{n}', BANK(s) @ A(-150, 190, 0) + A(0, 90, 0), .2, .6); go(f'in_fuel_rails_{n}', BANK(s) @ A(-150, 190, 0) + A(0, 180, 0), .16, .54); go(f'in_actuators_{n}', BANK(s) @ A(0, 200, 0) + A(0, 0, 520), 0, .36)
+    for names, v, a, b in (('in_rod in_rod_bearing in_piston in_piston_rings in_piston_pin', (0, 196, 0), .5, .95), ('in_valve_in in_valve_ex', (0, 216, 0), .36, .8), ('in_spring', (0, 352, 0), .26, .68), ('in_rocker', (0, 384, 0), .22, .62), ('in_lash', (0, 330, 0), .26, .68)): go(names, v, a, b)
+    for names, v, a, b in (('in_timing_cover', (0, 0, 420), .04, .42), ('in_front_seal', (0, 0, 560), .02, .4), ('in_water_pump', (0, 0, 560), 0, .36), ('in_water_impeller', (0, 0, 640), 0, .34), ('in_pulley', (0, 0, 660), 0, .32), ('in_oil_pump_cover', (0, 0, 250), .12, .5), ('in_oil_rotor in_oil_rotor_outer', (0, 0, 310), .1, .48), ('in_timing_chain', (0, 0, 190), .2, .6), ('in_chain_guide in_chain_slipper in_chain_guides_v', (0, 0, 130), .24, .64), ('in_tensioner', (0, 0, 150), .22, .62), ('in_idler', (0, 0, 110), .28, .68), ('in_idler_shaft', (0, 0, 60), .32, .7), ('in_crank_gear', (0, -200, 110), .4, .84),
+                           ('in_crankshaft', (0, -200, 0), .5, 1), ('in_main_bearings', (0, -112, 0), .52, 1), ('in_main_caps', (0, -290, 0), .4, .88), ('in_baffle', (0, -340, 0), .22, .7), ('in_strainer', (0, -350, 0), .16, .6), ('in_pan', (0, -430, 0), .06, .5), ('in_sump', (0, -500, 0), 0, .42), ('in_filter_housing', (0, -110, 420), 0, .38), ('in_filter', (0, -230, 420), 0, .36), ('in_filter_cap', (0, -330, 420), 0, .34), ('in_thermostat', (150, 20, 400), 0, .36), ('in_water_outlet', (-60, 250, 260), 0, .38), ('in_rear_seal', (0, -200, -120), .4, .86), ('in_flexplate', (0, -200, -230), .3, .8)): go(names, v, a, b)
+    return out_
+
+
+def flows():
+    """what runs through the engine: lines of points, in 10 cm. gate: only while the valves [of a cylinder, in or ex] are open"""
+    r = lambda p: [[round(float(x) / 100, 4) for x in q] for q in p]; gas, oil_, cool = [], [], []
+    for i, n in enumerate(sorted(CYL)):
+        s = 1 if n % 2 == 0 else -1; z = CYL[n]; row = list(bank(s)).index(z) if z in list(bank(s)) else int(np.argmin(np.abs(np.array(bank(s)) - z))); W = lambda e, v, dz=0: Q(s, e, v, z + dz)
+        for k, q in VALVE.items():
+            f, d = q['face'], q['d']
+            for dz in (-q['dz'], q['dz']):
+                at = lambda t: W(f[0] + d[0] * t, f[1] + d[1] * t, dz)
+                if k == 'in': p = [W(-172, 304, dz * .6), W(-118, 288, dz * .62), W(-76, 273, dz * .74), W(-52, 268, dz * .85), at(22), at(7), W(f[0] - 21, f[1] - 9, dz * 1.05), W(f[0] - 12, 200, dz), W(-4, 150, dz * .7)]
+                else: ways, o = out.outlets(bank(s)); w = ways[row]; p = [W(4, 150, dz * .6), W(f[0] + 12, 200, dz), W(f[0] + 18, f[1] - 9, dz), at(7), at(22), W(48, 262, dz * .72), W(64, 266, dz * .4), Q(s, *w[0]), Q(s, *w[1]), Q(s, *w[2]), Q(s, *o[1]), Q(s, 215, 246, o[1][2])]
+                gas.append(dict(p=r(spline(p, 4)), gate=[i, k], **({} if k == 'in' else {'hue': 0x4b5058})))
+        a, b = W(-122, 246.5), W(-43, 227.5); t = unit(b - a); gas.append(dict(p=r([W(-127, 247.8, 60), W(-127, 247.8, 4), a, b, b + t * 26, b + t * 60 + BANK(s) @ A(0, -16, 0)]), gate=[i, 'in'], hue=0x18a558, size=.55))
+    end = ZR_ + 40; v0 = A(0, 118, -140)
+    oil_.append(r(spline([(-44, -262, -512), (-44, -240, -512)] + SUCK[::-1] + [(-22, -40, -80), (0, -30, -76)], 5))); oil_.append(r(spline([(0, 34, -76), (26, 20, -74), (24, -50, -50), (22, -100, 12), (22, -150, 26), (40, -176, 26), (62, -172, 26), (62, -124, 26), (84, -112, 14), (102, -92, 4), (102, -56, -4), (92, 10, -60), (46, 92, -118), v0], 5))); oil_.append(r([v0, (0, 118, end)]))
+    for z in MAIN: oil_.append(r(spline([(0, 118, z), (0, 60, z), (0, 33, z), (24, 22, z), (32, 0, z), (22, -24, z), (0, -40, z), (-10, -120, z), (-24, -215, z * .5 - 250)], 5)))
+    for s in BANKS:
+        zs = bank(s); f = Z0 - 14
+        for g in (-1, 1): oil_.append(r(spline([v0, Q(s, 8, 176, f), Q(s, g * 34, 262, f), Q(s, g * CAM[0], CAM[1] - 16, f), Q(s, g * CAM[0], CAM[1], f - 14)], 5) .tolist() + [list(Q(s, g * CAM[0], CAM[1], zs[-1] - 26))]))
+        for z in zs: oil_.append(r(spline([Q(s, CAM[0], CAM[1] - 14, z - 26), Q(s, 84, 292, z - 40), Q(s, 88, 232, z - 48), Q(s, 84, 150, z - 48), (s * 158, 46, z - 48), (s * 120, -60, z - 46), (s * 60, -170, z * .5 - 250)], 5)))
+        for g in (-1, 1): cool.append(r(spline([(196, -10, 40), (136, 24, 16), (112, 38, 4), (74, 54, -16), (40, 104, -34), (4 * s, 143, -40), (s * 46, 176, -52), Q(s, g * 50, 170, zs[0] + 66), Q(s, g * 63, 168, zs[0] + 30), Q(s, g * 63, 160, zs[1]), Q(s, g * 63, 172, zs[2] - 20), Q(s, g * 56, 226, zs[2] - 54), Q(s, g * 66, 262, zs[2] - 30), Q(s, g * 72, 264, zs[1]), Q(s, g * 66, 262, zs[0] + 30), Q(s, g * 20, 252, zs[0] + 70), (-52, 214, -50), (-70, 220, -36), (-96, 236, -20), (-140, 246, -12), (-190, 262, 20)], 6)))
+    return dict(gas=dict(hue=0x2f86ff, size=.055, gap=.21, pace=5.2, lines=gas), oil=dict(hue=0xe39a10, size=.05, gap=.26, pace=2.6, lines=[dict(p=p) for p in oil_]), coolant=dict(hue=0xf0508a, size=.06, gap=.3, pace=3.2, lines=[dict(p=p) for p in cool]))
+
+
 def rig():
     """what the app needs to move all of this, in its own unit of 10 cm. turn: [x, y of the axis, turns per turn of the crankshaft, degrees at the start]"""
     c = lambda v: [round(float(x) / 100, 5) for x in v]; y = RIG.pop('idler'); pump_ = RIG.pop('pump'); turn = {n: [0, 0, 1, 0] for n in ('in_crankshaft', 'in_flexplate', 'in_crank_gear', 'in_pulley')}
@@ -333,8 +384,11 @@ def rig():
                cylinders=[dict(n=n, side=1 if n % 2 == 0 else -1, z=z / 100, pin=pin(n), fire=120 * ORDER[n]) for n, z in sorted(CYL.items())], lean=30, arm=ARM / 100, spring=.36,
                valves={k: dict(sign=q['sign'], face=c(q['face']), dir=[round(float(x), 5) for x in q['d']], tip=c(q['tip']), seat=c(q['seat']), pivot=c(q['piv']), gap=q['dz'] / 100, mid=q['mid'], half=q['half'], lift=q['lift'] / 100) for k, q in VALVE.items()},
                kit=dict(rod=['in_rod', 'in_rod_bearing'], piston=['in_piston', 'in_piston_rings', 'in_piston_pin'], valve=['in_valve_in', 'in_valve_ex'], spring=['in_spring'], rocker=['in_rocker'], lash=['in_lash']),
-               cut={'alu': ['in_block', 'in_head_a', 'in_head_b', 'in_timing_cover', 'in_pan', 'in_water_pump', 'in_actuators'], 'iron': ['in_liners', 'in_sump', 'in_head_gaskets', 'in_front_seal', 'in_rear_seal', 'in_head_bolts', 'in_baffle'], 'plastic': ['in_cover_a', 'in_cover_b'], 'steel': ['in_flexplate', 'in_pulley', 'in_water_impeller']}, whole=['steel']); seal(P, RIG)
+               cut={'alu': ['in_block', 'in_head_a', 'in_head_b', 'in_timing_cover', 'in_pan', 'in_water_pump', 'in_actuators_a', 'in_actuators_b', 'in_filter_housing', 'in_filter_cap', 'in_water_outlet', 'in_thermostat'], 'iron': ['in_liners', 'in_sump', 'in_head_gaskets_a', 'in_head_gaskets_b', 'in_front_seal', 'in_rear_seal', 'in_head_bolts_a', 'in_head_bolts_b', 'in_baffle', 'in_filter'], 'plastic': ['in_cover_a', 'in_cover_b'], 'steel': ['in_flexplate', 'in_pulley', 'in_water_impeller']}, whole=['steel'],
+               # what turns see-through, one layer after the other
+               clear=[['in_cover_a', 'in_cover_b', 'in_timing_cover', 'in_pan', 'in_sump', 'in_water_pump', 'in_actuators_a', 'in_actuators_b', 'in_filter_housing', 'in_filter_cap', 'in_water_outlet', 'in_thermostat'], ['in_block', 'in_head_a', 'in_head_b', 'in_head_gaskets_a', 'in_head_gaskets_b', 'in_rear_seal'], ['in_liners', 'in_cam_caps_a', 'in_cam_caps_b', 'in_main_caps', 'in_baffle', 'in_head_bolts_a', 'in_head_bolts_b']],
+               apart=apart(), flow=flows()); seal(P, RIG); assert not [n for n in RIG['apart'] if n not in P and n not in KIT], [n for n in RIG['apart'] if n not in P and n not in KIT]
 
 
-crank(); rod(); piston(); valves(); cams(); caps(); timing(); oil(); extras(); castings(); rig()
+crank(); rod(); piston(); valves(); cams(); caps(); timing(); oil(); extras(); castings(); split(['in_cam_caps', 'in_cam_tensioners', 'in_actuators', 'in_coils', 'in_plugs', 'in_injectors', 'in_fuel_rails', 'in_head_bolts', 'in_head_gaskets']); rig()
 if __name__ == '__main__': print(P.tris(), KIT.tris(), {k: sum(len(m.f) for m in v) for k, v in {**P, **KIT}.items()})
