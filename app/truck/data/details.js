@@ -587,7 +587,7 @@ export default {
   brTensionSpring: {does: 'Pulls the lower ends of the shoes against the anchor.'},
   brStrut: {does: 'Two sleeves with a bolt between them. Its length sets how close to the drum the shoes rest.'},
   brStar: {does: 'The bolt in the strut. Every tooth makes the strut a little longer and brings the shoes closer to the drum.'},
-  brAdjustLever: {does: 'Follows the front shoe. When the shoe has to travel too far, the lever reaches the next tooth and turns the star wheel.'},
+  brAdjustLever: {does: 'Sits on the front shoe. When the shoe has to travel too far, the lever swings down and turns the star wheel by a tooth.'},
   brAdjustSpring: {does: 'Pulls the lever down on the star wheel.'},
   brLever: {does: 'The cable pulls its lower end. Near the top it pushes the strut, with about five times the force.'},
   brReaction: {does: 'Carries the upper pin of the other lever and swings on the rear shoe. So the push goes to the middle of the rear shoe and to both ends of the front one.'},

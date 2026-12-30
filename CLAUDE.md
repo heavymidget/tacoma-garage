@@ -10,5 +10,5 @@ Rules that matter most:
 - **Checks.** After a change to data or model run, in `src/`: `node test/check-data.mjs ../app/truck` and `node test/see.mjs`, `node test/inside.mjs` if the view inside changed, and `node test/pages.mjs` if the page changed. Then take pictures of the changed steps with `node test/steps.mjs` and look at them.
 - **No logos**, emblems or brand lettering on the model.
 - Keep `LICENSE`, `app/LICENSE.txt`, `app/THIRD-PARTY.md` and the credit under "About" in the app.
-- **Look inside.** The engine, the transmission, the drivetrain and the power steering that open up are the Tacoma's. For another vehicle take that view out until it has its own, BUILDING.md says how.
+- **Look inside.** The engine, the transmission, the drivetrain, the power steering and the brakes that open up are the Tacoma's. For another vehicle take that view out until it has its own, BUILDING.md says how.
 - Say plainly what is estimated: shapes that are not from a scan, and steps that nobody has tried.

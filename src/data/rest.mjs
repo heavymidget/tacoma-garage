@@ -10,7 +10,7 @@ export const car = {
   brand: ['2018', 'Tacoma', 'TRD Off-Road'], // the name at the top of the page, with the middle word in bold
   noun: 'truck', // how the page speaks of it: "My truck", "Check on truck"
   title: 'Tacoma garage',
-  about: '3D repair guide for a white 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-foot bed. Turn the truck, open the hood, tap a part for its name, part number and torque, or pick a job and follow it step by step beside the 3D view. Look inside the engine, the transmission, the 4WD drivetrain and the power steering while they run. Shows which service is due by mileage and logs finished jobs. Works on a phone.',
+  about: '3D repair guide for a white 2018 Toyota Tacoma TRD Off-Road, Double Cab with the 6-foot bed. Turn the truck, open the hood, tap a part for its name, part number and torque, or pick a job and follow it step by step beside the 3D view. Look inside the engine, the transmission, the 4WD drivetrain, the power steering and the brakes while they run. Shows which service is due by mileage and logs finished jobs. Works on a phone.',
   size: { length: 572.7, width: 191, height: 179.2, wheelbase: 358.2, nose: 93 }, // in cm. nose: from the front axle to the front bumper
   sources: [['Toyota’s manuals'], ['owners’ guides']], // where steps and torques come from. ['name', 'https://...'] makes a link
   saveCar: true,

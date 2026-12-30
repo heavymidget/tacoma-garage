@@ -170,15 +170,15 @@ P('coilover', 'Coil spring and shock absorber', 'coilover', 'Holds the front up 
 P('coiloverBolt', 'Shock absorber lower bolt', 'coilover_bolt', 'Holds the shock absorber on the lower arm.', { axis: [0, 0, 1], holds: ['coilover'] });
 P('stabilizerBar', 'Stabilizer bar', 'stabilizer_bar', 'Keeps the truck from leaning in turns.', { on: ['frame'] });
 P('stabilizerLink', 'Stabilizer link', 'stabilizer_link', 'Joins the stabilizer bar to the arm. A worn one clunks.', { ends: ['stabilizerBar', 'lowerArm'] });
-P('frontRotor', 'Front brake disc', 'front_rotor', 'The pads grip it to stop the wheel. Air flows through the gap between its two faces and cools it.', { number: '43512-04052', on: ['hub'], specs: [q('New', '28.0 mm thick'), q('Worn out at', '26.0 mm thick'), q('Runout', '0.05 mm at most')] });
+P('frontRotor', 'Front brake disc', 'front_rotor', 'The pads grip it to stop the wheel. Air flows through the gap between its two faces and cools it.', { anchor: [7.21, 4.76, 0.95], number: '43512-04052', on: ['hub'], specs: [q('New', '28.0 mm thick'), q('Worn out at', '26.0 mm thick'), q('Runout', '0.05 mm at most')] });
 P('frontDustShield', 'Brake dust shield', 'front_dust_shield', 'Keeps stones and mud off the disc.', { on: ['knuckle'] });
 P('frontCaliper', 'Front brake caliper', 'front_caliper', 'Four pistons in it press the pads onto the disc, two from each side.', { on: ['knuckle'] });
-P('frontCaliperBolts', 'Front caliper bolts', 'front_caliper_bolts', 'Hold the caliper on the knuckle. Their heads point to the middle of the truck.', { axis: [-1, 0, 0], holds: ['frontCaliper'], specs: [q('Quantity', '2 per side'), q('Head', '17 mm'), q('Torque', '91 ft-lb (123 N·m)')] });
+P('frontCaliperBolts', 'Front caliper bolts', 'front_caliper_bolts', 'Hold the caliper on the knuckle. Their heads point to the middle of the truck.', { anchor: [6.36, 4.56, -0.87], axis: [-1, 0, 0], holds: ['frontCaliper'], specs: [q('Quantity', '2 per side'), q('Head', '17 mm'), q('Torque', '91 ft-lb (123 N·m)')] });
 P('frontCaliperJoinBolts', 'Bolts that join the caliper', 'front_caliper_join_bolts', 'Hold the two halves of the caliper together. Leave them alone, or the caliper leaks.', { on: ['frontCaliper'] });
 P('frontBleeder', 'Front bleeder screw', 'front_bleeder', 'Lets air and old fluid out of the caliper.', { on: ['frontCaliper'], specs: [q('Wrench', '10 mm'), q('Torque', '8 ft-lb (11 N·m)')] });
 P('frontPads', 'Front brake pads', 'front_pads', 'Rub on the disc. They can be seen through the opening in the caliper. The inner one has a small tab that squeals on the disc when it is worn.', { number: '04465-04090', on: ['frontCaliper'], specs: [q('New', '11.5 mm of lining'), q('Worn out at', '1.0 mm of lining'), q('One box', 'Four pads with shims, for both front wheels')] });
 P('frontPadShims', 'Pad shims', 'front_pad_shims', 'Thin plates between pad and pistons that keep the brake from squealing.', { number: '04945-0C030', on: ['frontPads'], specs: [q('Quantity', '2 behind each pad')] });
-P('frontPadPins', 'Pad pins', 'front_pad_pins', 'Go through the caliper and both pads, so that the pads can’t slide out.', { number: '90240-06158', holds: ['frontPads'], specs: [q('Quantity', '2 per side')] });
+P('frontPadPins', 'Pad pins', 'front_pad_pins', 'Go through the caliper and both pads, so that the pads can’t slide out.', { anchor: [7.69, 4.29, -1.64], number: '90240-06158', holds: ['frontPads'], specs: [q('Quantity', '2 per side')] });
 P('frontPadClip', 'Pin clip', 'front_pad_clip', 'One long wire that locks both pins, on the inner side of the caliper. Some trucks have a small clip on each pin instead.', { holds: ['frontPadPins'], specs: [q('Fitting kit', '04947-0C010')] });
 P('frontPadSpring', 'Anti-rattle spring', 'front_pad_spring', 'Keeps the pads quiet. It sits around the lower pin with one leg on each pad.', { number: '47748-0C010', on: ['frontPadPins'], holds: ['frontPads'] });
 P('frontBrakeHose', 'Front brake hose', 'front_brake_hose', 'Bends with the steering. Look for cracks and wet spots.', { ends: ['frame', 'frontBrakePipe'] });
@@ -243,15 +243,15 @@ P('rearDiffDrainGasket', 'Drain plug gasket', 'rear_diff_drain_gasket', 'Use a n
 P('rearAxleBreather', 'Rear axle breather', 'rear_axle_breather', 'Lets the axle breathe. A clogged one pushes oil past the seals.', { on: ['rearAxle'] });
 P('rearBrakePipes', 'Rear brake pipes', 'rear_brake_pipes', 'Run along the axle to the wheel cylinders. Keep the jack off them.', { on: ['rearAxle'] });
 P('rearBleeder', 'Rear bleeder screw', 'rear_bleeder', 'Lets air and old fluid out of the wheel cylinder.', { on: ['rearBackingPlate'], specs: [q('Torque', '8 ft-lb (11 N·m)')] });
-P('rearDrum', 'Rear brake drum', 'rear_drum', 'The shoes inside press outward on it to stop the wheel. Two threaded holes take bolts that push it off.', { number: '42431-04061', on: ['rearHub'], specs: [q('New', '254 mm inside'), q('Worn out at', '256 mm inside')] });
+P('rearDrum', 'Rear brake drum', 'rear_drum', 'The shoes inside press outward on it to stop the wheel. Two threaded holes take bolts that push it off.', { anchor: [7.45, 3.65, -36.68], number: '42431-04061', on: ['rearHub'], specs: [q('New', '254 mm inside'), q('Worn out at', '256 mm inside')] });
 P('rearHub', 'Rear hub', 'rear_axle_flange', 'The outer end of the axle shaft. Drum and wheel sit on its six studs.', { on: ['rearAxle'] });
-P('rearBackingPlate', 'Rear brake plate', 'rear_backing_plate', 'Carries the brake shoes and keeps dirt out of the drum. The shoes slide on six raised spots on it.', { on: ['rearAxle'] });
-P('rearHolePlugs', 'Hole plugs', 'rear_hole_plugs', 'Two rubber plugs in the brake plate. Through the round hole you see the lining, through the oval one you reach the star wheel.', { on: ['rearBackingPlate'] });
+P('rearBackingPlate', 'Rear brake plate', 'rear_backing_plate', 'Carries the brake shoes and keeps dirt out of the drum. The shoes slide on six raised spots on it.', { anchor: [6.81, 3.76, -36.72], on: ['rearAxle'] });
+P('rearHolePlugs', 'Hole plugs', 'rear_hole_plugs', 'Two rubber plugs in the brake plate. Through the round hole you see the lining, through the oval one you reach the star wheel.', { anchor: [6.76, 4.43, -35.66], on: ['rearBackingPlate'] });
 P('parkingBrakeCables', 'Parking brake cables', 'parking_brake_cables', 'Run from the lever in the cab along the frame to both rear drums. If one is seized, its brake drags.', { ends: ['parkingBrakeLever', 'shoeCable'] });
 
 // ---------------- in the drums. The names say front and rear shoe: every drum has both
-P('shoeFront', 'Drum brake: front shoe', 'rear_shoe_front rear_lining_front', 'The wheel cylinder pushes it against the drum. Driving forward, the drum drags it along and presses it on harder, so it does most of the work.', { number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining'), q('One box', 'Four shoes, for both rear wheels')] });
-P('shoeRear', 'Drum brake: rear shoe', 'rear_shoe_rear rear_lining_rear', 'Works hardest when you back up. The two levers of the parking brake sit on it.', { number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining')] });
+P('shoeFront', 'Drum brake: front shoe', 'rear_shoe_front rear_lining_front', 'The wheel cylinder pushes it against the drum. Driving forward, the drum drags it along and presses it on harder, so it does most of the work.', { anchor: [7.14, 3.6, -34.74], number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining'), q('One box', 'Four shoes, for both rear wheels')] });
+P('shoeRear', 'Drum brake: rear shoe', 'rear_shoe_rear rear_lining_rear', 'Works hardest when you back up. The two levers of the parking brake sit on it.', { anchor: [7.14, 3.65, -36.9], number: '04495-04010', on: ['rearBackingPlate'], specs: [q('New', '5.0 mm of lining'), q('Worn out at', '1.0 mm of lining')] });
 P('wheelCylinder', 'Wheel cylinder', 'rear_wheel_cylinder rear_cylinder_boots', 'Brake pressure pushes its two pistons apart, and they push the shoes against the drum. If a rubber boot is wet inside, it leaks.', { number: '47550-04030', on: ['rearBackingPlate'], specs: [q('Bolts', '84 in-lb (9.5 N·m)')] });
 P('shoeAnchor', 'Shoe anchor', 'rear_brake_anchor', 'A steel block at the bottom of the brake plate. The lower ends of both shoes push against it.', { on: ['rearBackingPlate'] });
 P('holdDownFront', 'Hold-down spring, front shoe', 'rear_hold_down_front', 'A pin, a spring and a cup that hold the shoe on the plate. The cup comes off after a quarter turn.', { holds: ['shoeFront'] });
@@ -265,11 +265,11 @@ P('adjustLever', 'Automatic adjuster lever', 'rear_adjust_lever', 'Turns the sta
 P('adjustSpring', 'Adjuster lever spring', 'rear_adjust_spring', 'Pulls the adjuster lever down on the star wheel.', { ends: ['adjustLever', 'shoeFront'] });
 P('shoeLever', 'Parking brake lever on the shoe', 'rear_parking_lever', 'The cable pulls its lower end forward. Near the top it pushes the strut, and that spreads the shoes.', { on: ['shoeRear'] });
 P('reactionLever', 'Reaction lever', 'rear_reaction_lever', 'Turns the counterforce of the parking brake lever into a push on the lower strut, so that the front shoe is pressed on evenly.', { on: ['shoeRear'] });
-P('cWashers', 'C-washers', 'rear_c_washers', 'Lock the two levers on their pins. They are bent when they go on, so take new ones each time.', { holds: ['shoeLever', 'reactionLever'], specs: [q('Quantity', '2 per side')] });
-P('strutLower', 'Lower strut', 'rear_strut_lower', 'Passes the push of the reaction lever on to the lower end of the front shoe.', { ends: ['reactionLever', 'shoeFront'] });
-P('shoeCable', 'Parking brake cable in the drum', 'rear_parking_cable', 'Hooks into the lower end of the lever on the shoe. The spring around it pushes the lever back.', { ends: ['shoeLever', 'rearBackingPlate'] });
+P('cWashers', 'C-washers', 'rear_c_washers', 'Lock the two levers on their pins. They are bent when they go on, so take new ones each time.', { anchor: [7.23, 4.69, -36.34], holds: ['shoeLever', 'reactionLever'], specs: [q('Quantity', '2 per side')] });
+P('strutLower', 'Lower strut', 'rear_strut_lower', 'Passes the push of the reaction lever on to the lower end of the front shoe.', { anchor: [7.21, 3.16, -35.7], ends: ['reactionLever', 'shoeFront'] });
+P('shoeCable', 'Parking brake cable in the drum', 'rear_parking_cable', 'Hooks into the lower end of the lever on the shoe. The spring around it pushes the lever back.', { anchor: [6.85, 3.34, -35.05], ends: ['shoeLever', 'rearBackingPlate'] });
 P('drumGasket', 'Drum gasket', 'rear_drum_gasket', 'A thin gasket between hub and drum. Use a new one each time.', { anchor: [7.43, 4.5, -35.45], number: '42444-35050', on: ['rearHub'] });
-P('axleBearingCase', 'Axle bearing case', 'rear_axle_retainer', 'Holds the bearing of the axle shaft. A seal in it keeps the gear oil out of the brake.', { on: ['rearAxle'] });
+P('axleBearingCase', 'Axle bearing case', 'rear_axle_retainer', 'Holds the bearing of the axle shaft. A seal in it keeps the gear oil out of the brake.', { anchor: [7.01, 3.42, -35.42], on: ['rearAxle'] });
 
 P('leafSpring', 'Leaf spring', 'leaf_spring', 'Carries the rear of the truck and holds the axle in place.', { on: ['leafSpringMounts'] });
 P('leafSpringMounts', 'Leaf spring mounts', 'leaf_spring_mounts', 'Hold the spring on the frame. The rear one swings as the spring gets longer.', { on: ['frame'] });
@@ -290,8 +290,8 @@ P('framePipes', 'Pipes along the frame', 'frame_pipes', 'Brake and fuel pipes. K
 P('wheelFront', 'Front wheel', 'wheel_front', 'A 16-inch alloy wheel.', { on: ['hub'], specs: [q('Tire', '265/70R16'), q('Pressure', '30 psi, cold')] });
 P('wheelRear', 'Rear wheel', 'wheel_rear', 'A 16-inch alloy wheel.', { on: ['rearDrum'], specs: [q('Tire', '265/70R16'), q('Pressure', '30 psi, cold')] });
 const lug = [q('Quantity', '6 per wheel'), q('Torque', '83 ft-lb (113 N·m)'), q('Socket', '21 mm')];
-P('lugsFront', 'Front lug nuts', 'lugs_front', 'Hold the wheel. Tighten them in a star pattern, in two or three rounds.', { axis: [1, 0, 0], holds: ['wheelFront'], specs: lug });
-P('lugsRear', 'Rear lug nuts', 'lugs_rear', 'Hold the wheel. Tighten them in a star pattern, in two or three rounds.', { axis: [1, 0, 0], holds: ['wheelRear'], specs: lug });
+P('lugsFront', 'Front lug nuts', 'lugs_front', 'Hold the wheel. Tighten them in a star pattern, in two or three rounds.', { anchor: [8.67, 3.19, -0.1], axis: [1, 0, 0], holds: ['wheelFront'], specs: lug });
+P('lugsRear', 'Rear lug nuts', 'lugs_rear', 'Hold the wheel. Tighten them in a star pattern, in two or three rounds.', { anchor: [8.7, 3.14, -35.51], axis: [1, 0, 0], holds: ['wheelRear'], specs: lug });
 P('spareWheel', 'Spare wheel', 'spare_wheel', 'A full-size spare on a steel rim, under the bed.', { on: ['spareCarrier'], specs: [q('Pressure', '30 psi, cold')] });
 
 // ---------------- body
