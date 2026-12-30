@@ -9,7 +9,7 @@ from embreex.mesh_construction import TriangleMesh
 F32 = np.float32; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
 import engine, bay, body, chassis, wheels, cabin, shop
 FILES = {'base': Parts({**engine.P, **bay.P}), 'chassis': chassis.P, 'body': body.P, 'wheels': wheels.P, 'cabin': cabin.P, 'shop': shop.P}
-INSIDE = {'engineIn': 'engine_in', 'transIn': 'trans_in', 'driveIn': 'drive_in', 'transferIn': 'transfer_in', 'frontIn': 'axles_in.FRONT', 'rearIn': 'axles_in.REAR'}       # the view inside: file, and the module (or what in it) that has P, KIT and RIG. Loaded by the app only when it is asked for
+INSIDE = {'engineIn': 'engine_in', 'transIn': 'trans_in', 'driveIn': 'drive_in', 'transferIn': 'transfer_in', 'frontIn': 'axles_in.FRONT', 'rearIn': 'axles_in.REAR', 'steerIn': 'steer_in'}       # the view inside: file, and the module (or what in it) that has P, KIT and RIG. Loaded by the app only when it is asked for
 LONG = {**{k: 48 for k in INSIDE}, 'base': 70, 'chassis': 95, 'body': 160, 'wheels': 200, 'cabin': 120, 'shop': 200}
 NEVER = {'tensioner_pin', 'oil_drain_plug', 'obd_jumper', 'drain_valve_clip'}                      # not on the truck, or in another part's place
 OFF = {'hood', 'hood_insulation', 'hood_prop', 'skid_front', 'skid_rear', 'skid_front_bolts', 'skid_rear_bolts', 'glove_box', 'glove_box_tray', 'glove_box_cover', 'oil_filter_cap', 'wheel_front', 'wheel_front_r', 'wheel_rear', 'wheel_rear_r', 'spare_wheel', 'apron_seal', 'apron_seal_r', 'air_box_lid', 'headliner'}   # comes off for work: must not leave its shadow behind

@@ -109,11 +109,15 @@ def brakes():
 
 
 # ------------------------------------------------------------- steering gear
-RY, RZ = 398, 272
-def steering():
-    g = sdf.U(10, sdf.cyl((-262, RY, RZ), (250, RY, RZ), 27, 3), sdf.cyl((250, RY, RZ), (318, RY, RZ), 31, 5), sdf.cyl((-296, RY, RZ), (-250, RY, RZ), 31, 4), sdf.cyl((236, RY + 20, RZ - 34), (222, RY + 104, RZ - 58), 29, 5), sdf.cyl((262, RY - 6, RZ + 8), (262, RY - 42, RZ + 40), 24, 5))
+RY, RZ, GX = 398, 272, 236          # the axis of the rack, and where the guide presses on it, across from the pinion
+VB, VT = A(239, RY, RZ - 20), A(222, RY + 104, RZ - 58)          # shaft of the pinion and the valve: where it meets the rack, and the top of the valve's housing
+def solid_steering_gear():                           # the housing from the outside. steer_in.py hollows it out
+    g = sdf.U(10, sdf.cyl((-262, RY, RZ), (250, RY, RZ), 27, 3), sdf.cyl((250, RY, RZ), (306, RY, RZ), 31, 5), sdf.cyl((-306, RY, RZ), (-250, RY, RZ), 31, 4), sdf.cyl(VB + (VT - VB) * .18, VT, 29, 5), sdf.cyl((GX, RY - 6, RZ + 8), (GX, RY - 42, RZ + 40), 24, 5))
+    g = sdf.U(2, g, *[sdf.cyl((300 * s, RY, RZ), (326 * s, RY, RZ), 26.4, 1.5) for s in (1, -1)])          # the boots sit on these necks
     for x in (-212, 176): g = sdf.U(9, g, sdf.cyl((x, RY - 26, RZ - 58), (x, RY + 34, RZ - 58), 29, 4), sdf.box((x, RY + 4, RZ - 34), (50, 40, 50), 8))
-    P.put('steering_gear', sdf.skin(g, 4, 9000, 'cast_alu2', 40), *[lathe([(8, 0), (24, 0), (26, 3), (24, 7), (8, 7)], (x, RY + 33, RZ - 58), (0, 1, 0), 24, 'rubber') for x in (-212, 176)], cyl((222, RY + 100, RZ - 57), (217, RY + 136, RZ - 68), 11, 2, 20, 'steel'))
+    return g
+def steering():
+    P.put('steering_gear', sdf.skin(solid_steering_gear(), 4, 9000, 'cast_alu2', 40), *[lathe([(8, 0), (24, 0), (26, 3), (24, 7), (8, 7)], (x, RY + 33, RZ - 58), (0, 1, 0), 24, 'rubber') for x in (-212, 176)], cyl((222, RY + 100, RZ - 57), (217, RY + 136, RZ - 68), 11, 2, 20, 'steel'))
     P.put('steering_gear_bolts', *[q for x in (-212, 176) for q in (bolt((x, RY + 41, RZ - 58), (0, 1, 0), 22, washer=40), nut((x, RY - 58, RZ - 58), (0, -1, 0), 22, stud=10), cyl((x, RY - 58, RZ - 58), (x, RY + 40, RZ - 58), 7.5, 1, 14, 'zinc'))])
     # inner boots with their clamps, tie rods
     P.put('rack_boot', bellows([(314, RY, RZ), (452, RY - 6, RZ - 14)], 27, 12, 10, 26, 6, 'boot', 9, 14, 12)); P.put('rack_boot_clamp', clamp((322, RY, RZ), (1, 0, 0), 28.5, 6, 1.4, 'zinc', True, 60), clamp((447, RY - 6, RZ - 13.6), (1, -.04, -.1), 13, 5, 1, 'zinc', True, 30))

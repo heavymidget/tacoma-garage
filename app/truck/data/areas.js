@@ -10,6 +10,7 @@ export const areas = {
   transferIn: {name: 'Inside the transfer case', view: {from: [8, 14, -6], at: [1, 5, -10.5], wide: true}, light: {at: [1, 5, -10.5], turn: 0, reach: 8}},
   frontIn: {name: 'Inside the front differential', view: {from: [4, 14, -8], at: [0, 4, -1], wide: true}, light: {at: [0, 4, -1], turn: 0, reach: 8}},
   rearIn: {name: 'Inside the rear differential', view: {from: [5, 14, -28], at: [0, 4, -35], wide: true}, light: {at: [0, 4, -35], turn: 0, reach: 8}},
+  steerIn: {name: 'Inside the power steering', view: {from: [2, 10, 24], at: [0, 6, 3], wide: true}, light: {at: [0, 6, 3], turn: 0, reach: 9}},
 };
 export const files = {
   base: {name: 'the engine', area: 'bay', model: 'model/base.glb.txt'},
@@ -24,5 +25,6 @@ export const files = {
   frontIn: {name: 'the inside of the front differential', area: 'frontIn', model: 'model/frontIn.glb.txt'},
   rearIn: {name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt'},
   driveIn: {name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels']},
+  steerIn: {name: 'the inside of the power steering', area: 'steerIn', model: 'model/steerIn.glb.txt'},
 };
 export const first = ['body', 'wheels', 'base', 'chassis'];

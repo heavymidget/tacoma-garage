@@ -536,6 +536,7 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
     stop({ cut = 0, out = 0, clear = 0, lit = [], fit = [], off = [], near, turn, through, from }) {
       const w = within; if (!w) return; stirred(); if (sel) { letGo(); sel = null; } w.to = { cut, out }; w.lit = lit; w.off = off; w.through = through; w.rush = turn == null ? 0 : (((turn - w.angle) % w.rig.rig.cycle) + w.rig.rig.cycle) % w.rig.rig.cycle; veiled(clear); mark(); look = true; moved = roamed = false; const list = fit.flatMap(id => parts[id].nodes).filter(n => nodes[n]); last = near ? { look: from, ball: [V(near).applyMatrix4(w.rig.F), near[3]] } : { look: from || towards(), fit: list.length ? list : whole() }; flight(...framed(last), 1.6);
     },
+    point(ids) { if (!within || !ids.length && !within.lit.length) return; stirred(); within.lit = ids; mark(); look = true; dirty = 3; }, // lights these parts, the view stays where it is
     flow(name) { if (within) { within.rig.show(name); dirty = 3; } },
     turn(speed) { if (within) { within.speed = speed; dirty = 3; } }, pause(on) { if (within) { within.paused = on; dirty = 3; } }, shift(gear, now) { if (!within?.rig.shift) return; const r = within.rig; r.shift(gear); if (now) r.pose(within.angle); heat(r); mark(); dirty = 3; }, rigOf: key => rigs[key], hub(now) { if (!within?.rig.set) return; within.rig.set(now); if (now) within.rig.pose(within.angle); dirty = 3; }, // the drivetrain: another range, wheels in the air, ...
     // a circuit: these objects stay solid, the rest of the car goes faint, other wires a little less
@@ -574,10 +575,11 @@ export async function createViewer(canvas, { paths, parts, areas, files, onFrame
       const e = M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements.slice(), on = (p, i) => { const x = p[i], y = p[i + 1], z = p[i + 2], q = e[3] * x + e[7] * y + e[11] * z + e[15]; return q < .02 ? null : [((e[0] * x + e[4] * y + e[8] * z + e[12]) / q + 1) / 2 * W, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / q) / 2 * H, q]; }, inside = p => p && p[0] > 4 && p[0] < W - 4 && p[1] > 4 && p[1] < H - 4;
       for (const n of within?.set || []) if (nodes[n]?.visible && !faint(n)) for (const c of cloudsOf(nodes[n])) for (let i = 0; i < c.n * 3; i += 3) { const p = on(c.p, i); if (inside(p)) busy[Math.floor(p[1] / cell) * w + Math.floor(p[0] / cell)] = 1; }
       for (const id of ids) {
+        const veil = central && of(id).every(o => faint(o.name)); // a tour may name what is see-through, if nothing solid is in front of it
         // the point nearest to its middle that nothing covers
         const all = of(id).filter(o => o.visible).flatMap(cloudsOf).filter(c => c.n).map(c => { const m = [0, 0, 0]; for (let i = 0; i < c.n * 3; i++) m[i % 3] += c.p[i] / c.n; return { c, m: on(m, 0) }; }).filter(a => inside(a.m)).sort((a, b) => (Math.hypot(b.m[0] - W / 2, b.m[1] - H / 2) - Math.hypot(a.m[0] - W / 2, a.m[1] - H / 2)) * (central ? -1 : 1)); let hit = null;
         for (const { c, m } of all.slice(0, 4)) { const near = Array.from({ length: c.n }, (_, i) => i * 3).map(i => ({ i, p: on(c.p, i) })).filter(a => inside(a.p)).map(a => ({ ...a, d: Math.hypot(a.p[0] - m[0], a.p[1] - m[1]) })).sort((a, b) => a.d - b.d);
-          for (let k = 0; k < near.length; k = Math.max(k + 1, Math.floor(k * 1.5))) { const { i, p } = near[k]; v.fromArray(c.p, i).sub(camera.position).normalize(); ray.set(camera.position, v); const h = hits(list)[0]; if (h && owner[named(h.object)?.name] === id) { hit = { id, x: p[0], y: p[1] }; break; } } if (hit) break; }
+          for (let k = 0; k < near.length; k = Math.max(k + 1, Math.floor(k * 1.5))) { const { i, p } = near[k], far = v.fromArray(c.p, i).sub(camera.position).length(); ray.set(camera.position, v.divideScalar(far)); const h = hits(list)[0]; if (veil ? !h || h.distance > far : h && owner[named(h.object)?.name] === id) { hit = { id, x: p[0], y: p[1] }; break; } } if (hit) break; }
         if (hit) found.push(hit);
       }
       return { found, busy, w, h, cell, W, H };

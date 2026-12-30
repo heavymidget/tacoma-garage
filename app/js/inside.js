@@ -3,6 +3,7 @@
 import { THREE } from './scene.js';
 import { stream } from './flow.js';
 import { drive } from './drive.js';
+import { steer } from './steer.js';
 
 const RAD = Math.PI / 180, wrap = (a, n) => ((a % n) + n) % n, none = () => {};
 const basis = (m, x, y, p) => m.set(x[0], y[0], 0, p[0], x[1], y[1], 0, p[1], 0, 0, x[2] ?? x[0] * y[1] - x[1] * y[0] > 0 ? 1 : -1, p[2], 0, 0, 0, 1); // axes x and y lie across the crankshaft
@@ -22,7 +23,7 @@ export function prepare(rig, g) {
   const spin = (t, a) => { M.makeTranslation(t.x, t.y, 0).multiply(R.makeRotationZ(-a * RAD)).multiply(T.makeTranslation(-t.x, -t.y, 0)).premultiply(F).multiply(back).multiply(t.home); M.decompose(t.o.position, t.o.quaternion, t.o.scale); };
   const self = { rig, F, back, copies, group, take, held, turning, spin, extra: new THREE.Group(), chains: chainsOf(rig, g, take, group) };
   self.extra.name = ''; F.decompose(self.extra.position, self.extra.quaternion, self.extra.scale);
-  Object.assign(self, { piston, planetary, drive }[rig.kind](rig, self));
+  Object.assign(self, { piston, planetary, drive, steer }[rig.kind](rig, self));
   const apart = takeApart(rig, self, g, kits, movers), move = self.pose; let last = 0, flow = null; const across = new THREE.Vector3(0, 1, 0), streams = {};
   self.pose = (a, dt = 0) => { move(a, dt); apart.place(); flow?.move(a - last, dt, across); last = a; };
   Object.assign(self, { gone: apart.gone, apart(k) { apart.k = k; if (self.inner) self.inner.visible = k < .02; if (flow) flow.group.visible = k < .02; },
@@ -70,7 +71,7 @@ function piston(rig, self) {
   const lift = (v, x) => { const k = Math.abs(wrap(x - v.mid + rig.cycle / 2, rig.cycle) - rig.cycle / 2) / v.half; return k < 1 ? v.lift * Math.cos(k * Math.PI / 2) ** 2 : 0; };
   const inner = new THREE.Group(); self.extra.add(inner);
   // what is in the cylinders: a column of gas between piston and head in the color of its stroke, and the spark
-  const gas = C.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rig.bore - .012, rig.bore - .012, 1, 40, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.raycast = none; m.renderOrder = 3; inner.add(m); return m; });
+  const gas = C.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rig.bore - .012, rig.bore - .012, 1, 40, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ blending: THREE.CustomBlending, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.raycast = none; m.renderOrder = 3; inner.add(m); return m; });
   const spark = C.map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, depthWrite: false, toneMapped: false })); m.raycast = none; m.renderOrder = 4; m.position.fromArray(place(c.side, 0, rig.top + .06, c.z)); inner.add(m); return m; });
   const adjusters = () => C.forEach((c, i) => { let j = i * 4; for (const k of ['in', 'ex']) for (const z of [-1, 1]) { const v = valves[k], x = dir(c.side, 1, 0), y = dir(c.side, 0, 1); basis(lash[j++], x, y, place(c.side, v.pivot[0], v.pivot[1], c.z + z * v.gap)); } });
   let now = 0; const rows = Object.fromEntries([...kit.rod, ...kit.piston].map(k => [k, i => C[i].side]).concat(kit.valve.map(k => [k, i => C[i >> 1].side]), [...kit.spring, ...kit.rocker, ...kit.lash].map(k => [k, i => C[i >> 2].side])).map(([k, side]) => [k, (i, v) => place(side(i), ...v)]));

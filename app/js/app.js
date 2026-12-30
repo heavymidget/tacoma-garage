@@ -503,7 +503,7 @@ function openJob(id) {
       tools.length > 0 && fold('tools', 'Tools', tools.length, rows(tools)),
       steps.length > 0 && !tree && fold('stages', 'Stages', list.length, rows(list.map((p, i) => row(procedures[p].name, '', () => guide(id, steps.findIndex(s => s.stage === i))))))].filter(Boolean)),
     safe.length > 0 && block('Safety', bullets(safe.map(k => safety[k]))),
-    job.related?.length > 0 && block('Related jobs', el('ul', { className: 'notes' }, ...job.related.filter(([j]) => jobs[j]).map(([j, why]) => el('li', {}, el('button', { className: 'row', on: () => openJob(j) }, el('span', {}, jobs[j].name, el('small', { textContent: why }))))))),
+    job.related?.length > 0 && block('Related', el('ul', { className: 'notes' }, ...job.related.filter(([j]) => jobs[j] || insides.includes(j)).map(([j, why, flow]) => el('li', {}, el('button', { className: 'row', on: () => jobs[j] ? openJob(j) : openInside(j, null, { flow, from: [job.name, () => openJob(id)] }) }, el('span', {}, jobs[j]?.name || inner.title(j), el('small', { textContent: why }))))))),
     reset].filter(Boolean),
     nav || el('nav', { className: at > 0 ? 'two' : 'one' }, at > 0 && el('button', { textContent: 'Start over', on: () => guide(id, 0) }), el('button', { className: 'go', textContent: at > 0 ? `Continue at step ${at + 1}` : 'Start', on: () => guide(id, Math.max(0, at)) })));
   // a job that puts on the part it shows: the car as it is with that part, so the bar's seats and trims fit around it

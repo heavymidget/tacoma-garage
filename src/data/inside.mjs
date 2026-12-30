@@ -184,9 +184,47 @@ I('diWheelFR', 'Front right wheel', 'dr_wheel_fr', 'Passenger’s side.', { twin
 I('diWheelRL', 'Rear left wheel', 'dr_wheel_rl', 'Driver’s side.', { twin: 'wheelRear', on: ['diRearAxle'] });
 I('diWheelRR', 'Rear right wheel', 'dr_wheel_rr', 'Passenger’s side.', { twin: 'wheelRear', on: ['diRearAxle'] });
 
+// ---------------- power steering: a vane pump, and a rack with a turning valve
+file = 'steerIn';
+I('siReservoir', 'Power steering reservoir', 'si_reservoir si_fluid', 'Holds the fluid. All of it passes through here again and again, and air bubbles rise out of it.', { twin: 'psReservoir' });
+I('siCap', 'Power steering cap', 'si_cap', 'Closes the reservoir and lets it breathe.', { twin: 'psCap', on: ['siReservoir'] });
+I('siSupply', 'Power steering supply hose', 'si_supply', 'Leads the fluid down to the pump. The pump draws on it, so a loose clamp here can let air in as well as fluid out.', { twin: 'psSupplyHose', ends: ['siReservoir', 'siPumpBody'] });
+I('siPressure', 'Power steering pressure hose', 'si_pressure', 'The only hose under high pressure. Its rubber part gives a little and takes up the pulses of the pump.', { twin: 'psPressureHose', ends: ['siUnion', 'siHousing'] });
+I('siReturn', 'Power steering return hose', 'si_return', 'Brings the fluid back to the reservoir, with hardly any pressure.', { twin: 'psReturnHose', ends: ['siHousing', 'siReservoir'] });
+I('siPumpBody', 'Power steering pump', 'si_pump_body si_pump_lid', 'The housing of the pump. The fluid comes in at the top, runs into the ring from both sides and leaves through the flow control valve.', { twin: 'psPump' });
+I('siPumpPulley', 'Power steering pump pulley', 'si_pump_pulley', 'The belt turns it whenever the engine runs.', { twin: 'psPumpPulley', on: ['siPumpShaft'] });
+I('siPumpShaft', 'Pump shaft', 'si_pump_shaft', 'Turns the rotor.', { on: ['siPumpBearing'] });
+I('siRotor', 'Pump rotor', 'si_pump_rotor', 'Turns inside the cam ring and carries the vanes in its slots.', { on: ['siPumpShaft'], around: ['siCamRing'] });
+I('siVanes', 'Pump vanes', 'si_vane', 'Thin steel plates that slide in the slots of the rotor. They are thrown outward against the ring and push the fluid along in front of them.', { on: ['siRotor'] });
+I('siCamRing', 'Cam ring', 'si_pump_ring', 'Its hole is slightly oval. So the gaps between the vanes grow and shrink twice in every turn: growing, they draw fluid in, shrinking, they press it out.', { on: ['siPumpBody'] });
+I('siSidePlate', 'Side plate', 'si_pump_plate', 'Closes the ring from the side. Its openings let the fluid in and out.', { on: ['siPumpBody'] });
+I('siFlowValve', 'Flow control valve', 'si_flow_valve', 'A small piston and a spring behind the hose fitting. When the engine turns fast, it lets the surplus go round inside the pump. It also opens when the pressure gets too high.', { on: ['siPumpBody'] });
+I('siPumpBearing', 'Pump bearing', 'si_pump_bearing', 'Carries the shaft against the pull of the belt.', { on: ['siPumpBody'] });
+I('siPumpSeal', 'Pump shaft seal', 'si_pump_seal', 'Keeps the fluid in where the shaft comes out. When it leaks, the back of the pulley gets wet and the belt throws the fluid around.', { on: ['siPumpBody'], around: ['siPumpShaft'] });
+I('siPumpRing', 'Pump housing O-ring', 'si_pump_oring', 'Seals the rear half of the pump against the front half.', { on: ['siPumpBody'] });
+I('siUnion', 'Pressure hose union bolt', 'si_union', 'The hollow bolt that joins the pressure hose to the pump. A gasket on each side of the hose keeps it tight. They are used once.', { twin: 'psPressureUnion', holds: ['siPressure'] });
+I('siHousing', 'Steering gear housing', 'si_housing', 'One long casting: a cylinder on the passenger’s side, the pinion with the valve on the driver’s side.', { twin: 'steeringGear' });
+I('siRack', 'Rack', 'si_rack', 'A steel bar with teeth. The pinion moves it to the side, the fluid helps, and its ends push and pull the wheels.', { on: ['siHousing'] });
+I('siPiston', 'Piston', 'si_piston', 'Sits firmly on the rack, inside the cylinder. The fluid presses on one of its sides, and a ring keeps it from slipping past.', { on: ['siRack'] });
+I('siSealIn', 'Cylinder seal, driver’s side', 'si_seal_in', 'Keeps the pressure out of the room with the teeth. When it wears, fluid creeps along the rack into the driver’s side boot.', { on: ['siHousing'], around: ['siRack'] });
+I('siSealOut', 'Cylinder seal, passenger’s side', 'si_seal_out', 'Closes the other end of the cylinder. When it wears, fluid creeps along the rack into the passenger’s side boot.', { on: ['siBushing'], around: ['siRack'] });
+I('siBushing', 'End bushing', 'si_bushing', 'Carries the passenger’s end of the rack and holds the seal behind it.', { on: ['siHousing'], around: ['siRack'] });
+I('siPinion', 'Pinion', 'si_pinion', 'The small gear that your steering wheel turns. It moves the rack even when the pump doesn’t help.', { on: ['siValveBearings'] });
+I('siTorsion', 'Torsion bar', 'si_torsion', 'A thin spring of steel between the steering shaft and the pinion. The harder you turn, the more it twists, and that opens the valve.', { ends: ['siValveRotor', 'siPinion'] });
+I('siValveRotor', 'Input shaft of the valve', 'si_valve_rotor', 'Turns with the steering wheel. Its lower end has grooves and is the inner half of the valve.', { ends: ['siTorsion'] });
+I('siValveSleeve', 'Valve sleeve', 'si_valve_sleeve', 'The outer half of the valve. It turns with the pinion. When the shaft inside it runs a few degrees ahead, one side of the piston gets pressure and the other one can drain.', { on: ['siPinion'], around: ['siValveRotor'] });
+I('siValveSeal', 'Upper seal of the valve', 'si_valve_seal', 'Keeps the fluid in where the steering shaft goes in. When it leaks, the housing is wet from the top down.', { on: ['siHousing'], around: ['siValveRotor'] });
+I('siValveBearings', 'Bearings of the valve', 'si_valve_bearings', 'Carry the pinion at the bottom and the valve at the top.', { on: ['siHousing'] });
+I('siGuide', 'Rack guide', 'si_guide si_guide_cap', 'A spring presses it against the back of the rack, so there is no play between the teeth. The cap sets how hard.', { on: ['siHousing'], around: ['siRack'] });
+I('siClamps', 'Hose clamps', 'si_clamps', 'Spring clamps on the hoses to and from the reservoir. The one at the pump is a known place for leaks on this truck.', { holds: ['siSupply', 'siReturn'] });
+I('siFittings', 'Pipe fittings', 'si_fittings', 'Flare nuts where the pipes and hoses join the steering gear.', { holds: ['siPipes', 'siPressure', 'siReturn'] });
+I('siPipes', 'Steering gear pipes', 'si_pipe_r si_pipe_l', 'Two pipes from the valve to the two ends of the cylinder. Each one brings pressure in one direction and takes fluid back in the other.', { twin: 'steeringGearPipes', ends: ['siValveSleeve', 'siHousing'] });
+I('siTieRods', 'Tie rods', 'si_tie_l si_tie_r', 'Ball joints on the ends of the rack, and the rods that turn the wheels.', { twin: 'tieRod', on: ['siRack'] });
+I('siBoots', 'Steering gear boots', 'si_boot_l si_boot_r si_boot_clamps', 'Keep water and dirt off the rack. They have no fluid in them. If you find some, a seal behind them leaks.', { twin: 'rackBoot', on: ['siHousing'] });
+
 export const files = { engineIn: { name: 'the inside of the engine', area: 'engineIn', model: 'model/engineIn.glb.txt' }, transIn: { name: 'the inside of the transmission', area: 'transIn', model: 'model/transIn.glb.txt' },
   transferIn: { name: 'the inside of the transfer case', area: 'transferIn', model: 'model/transferIn.glb.txt' }, frontIn: { name: 'the inside of the front differential', area: 'frontIn', model: 'model/frontIn.glb.txt' }, rearIn: { name: 'the inside of the rear differential', area: 'rearIn', model: 'model/rearIn.glb.txt' },
-  driveIn: { name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels'] } }; // needs: no file of its own, made of copies of what is in these
+  driveIn: { name: 'the drivetrain', area: 'driveIn', needs: ['chassis', 'wheels'] }, steerIn: { name: 'the inside of the power steering', area: 'steerIn', model: 'model/steerIn.glb.txt' } }; // needs: no file of its own, made of copies of what is in these
 export const areas = {
   engineIn: { name: 'Inside the engine', view: { from: [14, 14, 18], at: [0, 8, 1], wide: true }, light: { at: [0, 8, 1], turn: 0, reach: 11 } },
   transIn: { name: 'Inside the transmission', view: { from: [16, 12, -2], at: [0, 5.5, -5.5], wide: true }, light: { at: [0, 6, -5], turn: 0, reach: 11 } },
@@ -194,12 +232,14 @@ export const areas = {
   transferIn: { name: 'Inside the transfer case', view: { from: [8, 14, -6], at: [1, 5, -10.5], wide: true }, light: { at: [1, 5, -10.5], turn: 0, reach: 8 } },
   frontIn: { name: 'Inside the front differential', view: { from: [4, 14, -8], at: [0, 4, -1], wide: true }, light: { at: [0, 4, -1], turn: 0, reach: 8 } },
   rearIn: { name: 'Inside the rear differential', view: { from: [5, 14, -28], at: [0, 4, -35], wide: true }, light: { at: [0, 4, -35], turn: 0, reach: 8 } },
+  steerIn: { name: 'Inside the power steering', view: { from: [2, 10, 24], at: [0, 6, 3], wide: true }, light: { at: [0, 6, 3], turn: 0, reach: 9 } },
 };
 // the first cylinder, cut through the middle of its front valves. What lies in front of it is left out
 const first = { cut: .427, speed: .16, from: [.08, .14, 1], near: [-1.15, 2.05, -2.3, 2], off: ['inTimingChain', 'inCamChains', 'inVvtIn', 'inVvtEx', 'inCrankGear', 'inIdler', 'inChainGuides', 'inChainArm', 'inTensioner', 'inCamTensioners', 'inPulley', 'inWaterPump', 'inOilPump', 'inActuators', 'inFrontSeal', 'inTimingCover', 'inFilterHousing', 'inFilter', 'inThermostat', 'inWaterOutlet'] };
 // flow: what can be shown running through it, names: what gets a name first while it is exploded, fromOut: where the camera looks from then, in a tall and in a wide picture
 // tour: one stop after the other. cut, clear, out: how far it is cut away, how many layers are see-through, how far it is taken apart. fit: what has to be in the picture, lit: what lights up, names: what gets a name
 // the tabs of the view inside. of: the parts outside that lead there, from: where the camera looks from first, open: how far it is cut then, speed: how fast it turns at most, in degrees a second, note: what is estimated
+// corner: where the button for the tour sits, if its usual place at the right would cover something
 export const views = {
   engineIn: { name: 'Engine', of: ['engineBlock', 'cylinderHead', 'valveCover', 'timingCover', 'oilPan', 'oilSump', 'ignitionCoils', 'camActuators'], from: [.95, .42, .62], open: .5, speed: 720,
     groups: [['Crankshaft and pistons', ['inCrankshaft', 'inMainBearings', 'inMainCaps', 'inRods', 'inRodBearings', 'inPistons', 'inPistonRings', 'inPistonPins', 'inLiners', 'inFlexplate']], ['Valves', ['inCamsIn', 'inCamsEx', 'inCamCaps', 'inVvtIn', 'inVvtEx', 'inValvesIn', 'inValvesEx', 'inSprings', 'inRockers', 'inLash']], ['Timing chains', ['inTimingChain', 'inCamChains', 'inCrankGear', 'inIdler', 'inChainGuides', 'inChainArm', 'inTensioner', 'inCamTensioners']], ['Oil', ['inOilPump', 'inStrainer', 'inFilter', 'inFilterHousing', 'inBaffle', 'inFrontSeal', 'inRearSeal']], ['Cooling', ['inWaterPump', 'inThermostat', 'inWaterOutlet']], ['Fuel and spark', ['inPlugs', 'inCoils', 'inInjectors', 'inFuelRails']], ['Housings', ['inBlock', 'inHeads', 'inHeadGaskets', 'inHeadBolts', 'inValveCovers', 'inTimingCover', 'inOilPan', 'inOilSump', 'inPulley', 'inActuators']]],
@@ -250,7 +290,7 @@ export const views = {
       { title: 'Everything in its order', text: 'In a repair all of this comes out of the case toward the front, one part after the other. Press Finish, choose Exploded, and put it back together with the slider. Tap any part to read about it.', out: 1, gear: '1', from: [[.44, .64, .63], [.74, .42, .52]], speed: .2 },
     ],
     note: 'Tooth counts, ratios and the sizes of drums and discs are the published ones, so every gear turns at its true ratio. The other shapes are estimated.' },
-  drive: { name: '4WD', speed: 1080, start: 'power', flow: { power: 'Power' },
+  drive: { name: '4WD', corner: 'left', speed: 1080, start: 'power', flow: { power: 'Power' },
     // what each choice does, in words. The wheels work it out for themselves, see app/js/drive.js
     ways: { straight: 'Straight', turn: 'Turning', air: 'Wheels in the air' },
     says: {
@@ -286,4 +326,26 @@ export const views = {
       { in: 'rearIn', title: 'The rear locker', text: 'In 4L you can switch it on. A coil drags on the cam ring, whose slopes push the lock ring into the side gear. Now both wheels turn together, and the one with grip pulls the truck out.', road: { range: '4L', way: 'air', lock: true }, cut: .5, flow: 'power', speed: .75, from: [-.2, 1, .32], fit: ['riCoil', 'riCam', 'riLock', 'riSideR', 'riSpiders'], lit: ['riLock'], names: ['riCoil', 'riCam', 'riLock', 'riSideR'] },
       { in: 'rearIn', title: 'Everything in its order', text: 'The whole differential comes out of the axle toward the front, with the axle shafts pulled first. Press Finish, choose Exploded, and put it back together with the slider.', road: {}, out: 1, speed: .3, from: [[.45, .6, .65], [.35, .55, .76]] },
     ] },
+  steerIn: { name: 'Steering', of: ['steeringGear', 'psPump', 'psPumpPulley', 'steeringGearPipes', 'rackBoot'], from: [[.16, .5, -1], [.12, .32, -1]], fromOut: [[.62, .5, -.8], [.5, .36, -.85]], open: .5, mode: 'xray', corner: 'left', speed: 900, start: 'fluid', flow: { fluid: 'Fluid', leak: 'Places that leak' },
+    says: {
+      off: 'The engine is off and the pump stands still. The pinion still moves the rack, but all of the force has to come from your arms.',
+      still: 'You hold the wheel still. The valve is open in the middle, and the fluid runs straight back to the reservoir with hardly any pressure.',
+      left: 'You turn left. The valve sends pressure, in red, to the passenger’s side of the piston, which pushes the rack to the driver’s side. The other side drains, in blue.',
+      right: 'You turn right. The valve sends pressure, in red, to the driver’s side of the piston, which pushes the rack to the passenger’s side. The other side drains, in blue.',
+    },
+    marks: { leak: ['siSealOut', 'siSealIn', 'siValveSeal', 'siPumpSeal', 'siUnion', 'siClamps', 'siFittings', 'siPumpRing'] }, // lit and named while that flow is on show
+    names: ['siRack', 'siPiston', 'siHousing', 'siPumpBody', 'siRotor', 'siCamRing', 'siPumpPulley', 'siReservoir', 'siPinion', 'siValveSleeve', 'siValveRotor', 'siTorsion', 'siSealIn', 'siSealOut', 'siBushing', 'siTieRods', 'siBoots', 'siGuide', 'siPipes', 'siPumpShaft', 'siSidePlate', 'siFlowValve', 'siUnion', 'siPressure', 'siReturn', 'siSupply', 'siPumpSeal', 'siPumpBearing', 'siPumpRing', 'siValveSeal', 'siValveBearings', 'siVanes', 'siCap', 'siClamps', 'siFittings'],
+    groups: [['Pump', ['siPumpBody', 'siPumpPulley', 'siPumpShaft', 'siRotor', 'siVanes', 'siCamRing', 'siSidePlate', 'siFlowValve', 'siPumpBearing']], ['Valve', ['siValveRotor', 'siTorsion', 'siValveSleeve', 'siPinion', 'siValveBearings']], ['Rack and piston', ['siRack', 'siPiston', 'siHousing', 'siBushing', 'siGuide', 'siTieRods', 'siBoots']], ['Hoses and pipes', ['siReservoir', 'siCap', 'siSupply', 'siPressure', 'siReturn', 'siPipes']], ['Places that leak', ['siSealOut', 'siSealIn', 'siValveSeal', 'siPumpSeal', 'siUnion', 'siClamps', 'siFittings', 'siPumpRing']]],
+    tour: [
+      { title: 'Round and round', text: 'You look at it from the driver’s seat, so left is left. The pump on the engine pushes fluid down to the steering gear, and the fluid comes back up to the reservoir. This goes on all the time while the engine runs.', helm: {}, clear: 2, flow: 'fluid', from: [[.16, .5, -1], [.12, .32, -1]], names: ['siReservoir', 'siPumpBody', 'siPressure', 'siReturn', 'siHousing'] },
+      { title: 'The pump', text: 'The belt turns the rotor. Its vanes slide along a ring with an oval hole, so the gaps between them grow and shrink twice in every turn. Growing, they draw fluid in. Shrinking, they press it out.', helm: {}, cut: .5, flow: 'fluid', speed: .17, from: [.3, .2, -1], near: [-2.17, 7.75, 2.75, .62], names: ['siRotor', 'siVanes', 'siCamRing'] },
+      { title: 'Never too much', text: 'The faster the engine runs, the more the pump delivers. A small piston with a spring, right behind the hose fitting, lets the surplus go around in a circle. So the steering feels the same at any speed.', helm: {}, clear: 1, speed: .3, from: [-.35, .35, -1], near: [-2.45, 8.05, 2.95, .62], lit: ['siFlowValve'], names: ['siFlowValve', 'siUnion', 'siPumpBearing'] },
+      { title: 'The valve feels your hand', text: 'Only a thin bar joins the steering shaft to the pinion. When you turn the wheel, it twists by a few degrees. The shaft then runs a little ahead of the sleeve around it, and that opens the valve to one side.', helm: { sweep: true }, clear: 3, from: [.25, .2, -1], near: [2.3, 4.62, 2.3, .85], lit: ['siTorsion'], names: ['siTorsion', 'siValveSleeve', 'siPinion', 'siValveRotor'] },
+      { title: 'Turning', text: 'The valve sends the pressure, in red, to one side of the cylinder and lets the other side drain, in blue. The piston between them sits firmly on the rack and pushes it along. Your hands only add the rest.', helm: { sweep: true }, clear: 2, flow: 'fluid', from: [.1, .3, -1], fit: ['siPipes', 'siPinion', 'siPiston'], names: ['siRack', 'siPinion', 'siPipes'] },
+      { title: 'Without the engine', text: 'The pump stands still, but the pinion still sits right in the teeth of the rack. You can always steer. It just takes all of the force from your arms, most of all at low speed.', helm: { to: .5 }, cut: .5, speed: 0, from: [.2, .25, -1], near: [2.3, 4.05, 2.6, .95], lit: ['siPinion'], names: ['siPinion', 'siRack', 'siGuide'] },
+      { title: 'The seals of the rack', text: 'A seal at each end of the cylinder holds back the full pressure. This is the one on the passenger’s side. On these trucks they are known to leak. The fluid creeps along the rack into the rubber boot.', helm: {}, cut: .5, flow: 'leak', from: [-.1, .16, -1], near: [-2.95, 3.95, 2.72, 1.45], lit: ['siSealOut'], names: ['siSealOut', 'siBushing', 'siBoots'] },
+      { title: 'Leaks higher up', text: 'Fluid runs down, so start at the top. Look at the hose clamps, the union bolt with its two gaskets, the shaft seal behind the pulley, the seal on top of the valve and the pipe fittings below it.', helm: {}, clear: 2, flow: 'leak', from: [[.16, .5, -1], [.12, .32, -1]], lit: ['siClamps', 'siUnion', 'siPumpSeal', 'siValveSeal', 'siFittings', 'siPumpRing'], names: ['siClamps', 'siUnion', 'siPumpSeal', 'siValveSeal', 'siFittings', 'siPumpRing'] },
+      { title: 'Everything in its order', text: 'Press Finish, choose Exploded, and put it back together with the slider. If your truck loses fluid, open the job “Power steering leak”. It leads you from the wet spot to the cause.', helm: {}, out: 1, speed: .2, from: [[.62, .5, -.8], [.5, .36, -.85]] },
+    ],
+    note: 'Pump, hoses and steering gear sit where they are on the truck. What is in them is drawn from how Toyota builds such pumps and steering gears. Sizes, teeth and shapes are estimated.' },
 };
