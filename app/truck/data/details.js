@@ -493,7 +493,7 @@ export default {
   siPumpBearing: {does: 'Carries the shaft against the pull of the belt.'},
   siPumpSeal: {does: 'Keeps the fluid in where the shaft comes out. When it leaks, the back of the pulley gets wet and the belt throws the fluid around.'},
   siPumpRing: {does: 'Seals the rear half of the pump against the front half.'},
-  siUnion: {does: 'The hollow bolt that joins the pressure hose to the pump. A gasket on each side of the hose keeps it tight. They are used once.'},
+  siUnion: {does: 'The hollow bolt that joins the pressure hose to the pump. Its gasket is used only once.'},
   siHousing: {does: 'One long casting: a cylinder on the passenger’s side, the pinion with the valve on the driver’s side.'},
   siRack: {does: 'A steel bar with teeth. The pinion moves it to the side, the fluid helps, and its ends push and pull the wheels.'},
   siPiston: {does: 'Sits firmly on the rack, inside the cylinder. The fluid presses on one of its sides, and a ring keeps it from slipping past.'},
